@@ -25,8 +25,10 @@ h_tab(
 \arguments{
 \item{...}{Fitted models, a list of fits, or an existing model_sequence().}
 
-\item{ci_method}{Confidence interval method passed to parameters for
-non-quasi fits. For quasi GLMs, NULL or "wald" gives t-based Wald
+\item{ci_method}{Confidence interval method. NULL preserves the model's
+default; supported Wald intervals use the fitted model's coefficient
+summary when possible. Other methods for non-quasi fits are passed to
+parameters. For quasi GLMs, NULL or "wald" gives t-based Wald
 intervals using the estimated dispersion.}
 
 \item{transf}{Optional increasing transformation of the link-scale estimate

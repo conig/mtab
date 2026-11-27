@@ -108,23 +108,34 @@ fit_terms <- function(m, i, ci_method, ci_level) UseMethod("fit_terms")
 
 #' @export
 fit_terms.lm <- function(m, i, ci_method, ci_level) {
-  term_rows(
-    m,
-    i,
-    ci_level,
-    parameter_summary(m, ci_method, ci_level),
-    stats::coef(m)
-  )
+  beta <- stats::coef(m)
+  p <- if (
+    identical(class(m), "lm") &&
+      (is.null(ci_method) || identical(ci_method, "wald"))
+  ) {
+    native_wald(stats::coef(summary(m)), beta, ci_level, stats::df.residual(m))
+  }
+  if (is.null(p)) {
+    p <- parameter_summary(m, ci_method, ci_level)
+  }
+  term_rows(m, i, ci_level, p, beta)
 }
 
 #' @export
 fit_terms.glm <- function(m, i, ci_method, ci_level) {
+  beta <- stats::coef(m)
   p <- if (is_quasi_glm("glm", stats::family(m)$family)) {
     quasi_parameters(m, ci_level, ci_method)
-  } else {
-    parameter_summary(m, ci_method, ci_level)
+  } else if (
+    identical(class(m), c("glm", "lm")) && identical(ci_method, "wald")
+  ) {
+    # NULL can request profile intervals for glm; don't substitute Wald.
+    native_wald(stats::coef(summary(m)), beta, ci_level, stats::df.residual(m))
   }
-  term_rows(m, i, ci_level, p, stats::coef(m))
+  if (is.null(p)) {
+    p <- parameter_summary(m, ci_method, ci_level)
+  }
+  term_rows(m, i, ci_level, p, beta)
 }
 
 #' @export
@@ -140,11 +151,64 @@ fit_terms.merMod <- function(m, i, ci_method, ci_level) {
 
 #' @export
 fit_terms.glmmTMB <- function(m, i, ci_method, ci_level) {
-  p <- parameter_summary(m, ci_method, ci_level, component = "conditional")
-  if ("Component" %in% names(p)) {
-    p <- p[p$Component == "conditional", , drop = FALSE]
+  beta <- glmmTMB::fixef(m)$cond
+  p <- if (
+    identical(class(m), "glmmTMB") &&
+      !isTRUE(m$modelInfo$REML) &&
+      is.null(m$modelInfo$map) &&
+      (is.null(ci_method) || identical(ci_method, "wald"))
+  ) {
+    native_wald(summary(m)$coefficients$cond, beta, ci_level, Inf)
   }
-  term_rows(m, i, ci_level, p, glmmTMB::fixef(m)$cond)
+  if (is.null(p)) {
+    p <- parameter_summary(m, ci_method, ci_level, component = "conditional")
+    if ("Component" %in% names(p)) {
+      p <- p[p$Component == "conditional", , drop = FALSE]
+    }
+  }
+  term_rows(m, i, ci_level, p, beta)
+}
+
+# For ordinary fits the native coefficient matrix already holds every field
+# except the Wald limits. Defer to parameters for nonstandard/aliased rows
+# and names it normalizes, rather than changing the saved lookup keys.
+native_wald <- function(coefs, beta, level, df) {
+  # Some engine versions or nonstandard fits have no usable summary matrix.
+  coefs <- tryCatch(coefs, error = function(e) NULL)
+  if (
+    !is.matrix(coefs) ||
+      !length(beta) ||
+      !identical(rownames(coefs), names(beta)) ||
+      any(grepl("`", names(beta), fixed = TRUE)) ||
+      !all(is.finite(coefs))
+  ) {
+    return(NULL)
+  }
+  cols <- colnames(coefs)
+  if (identical(cols, c("Estimate", "Std. Error", "z value", "Pr(>|z|)"))) {
+    stat <- "z"
+    critical <- stats::qnorm((1 + level) / 2)
+  } else if (
+    identical(cols, c("Estimate", "Std. Error", "t value", "Pr(>|t|)")) &&
+      is.finite(df) &&
+      df > 0
+  ) {
+    stat <- "t"
+    critical <- stats::qt((1 + level) / 2, df)
+  } else {
+    return(NULL)
+  }
+  margin <- critical * coefs[, 2]
+  p <- data.frame(
+    Parameter = rownames(coefs),
+    Coefficient = coefs[, 1],
+    SE = coefs[, 2],
+    CI_low = coefs[, 1] - margin,
+    CI_high = coefs[, 1] + margin,
+    p = coefs[, 4]
+  )
+  p[[stat]] <- coefs[, 3]
+  p
 }
 
 parameter_summary <- function(m, ci_method, ci_level, ...) {

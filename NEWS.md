@@ -1,5 +1,10 @@
 # mtab 0.1.0
 
+* Faster coefficient extraction for ordinary linear models, base GLMs with
+  explicit Wald intervals, and standard glmmTMB fits with Wald intervals.
+  Default GLM profile intervals and specialized methods are unchanged. For
+  multiple tables or inline reports, reuse a single `model_sequence()`.
+
 * Base R quasi-Poisson (log) and quasi-binomial (logit) fits now work in
   tables and inline. They report IRRs or ORs with dispersion-adjusted,
   t-based intervals. Nested comparisons report an F test with both degrees
