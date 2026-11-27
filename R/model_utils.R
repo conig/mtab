@@ -6,9 +6,6 @@ model_kind <- function(x) {
 }
 
 normalize_models <- function(models) {
-  if (length(models) == 1L && identical(class(models[[1L]]), "list")) {
-    models <- models[[1L]]
-  }
   if (!length(models)) stop("Supply at least one fitted model.", call. = FALSE)
   labels <- names(models)
   if (is.null(labels)) labels <- rep("", length(models))

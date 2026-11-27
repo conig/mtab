@@ -59,6 +59,29 @@ The sex-only model still has a heading even though both its coefficient rows
 are hidden. The tests still compare the full models. Mention omitted covariates
 in the table note; readers cannot infer them from the displayed rows.
 
+### Use the same results inline
+
+For the effect of second class in the second fit,
+`inline_term(s, model = ticket, term = "Class2nd")` gives
+`r inline_term(s, model = ticket, term = "Class2nd")`.
+The comparison to the first fit is
+`r inline_change(s, model = ticket, from = sex)`.
+These lookups use the saved numbers, not the visible table cells. Here
+`ticket`, `"Add class"`, and position `2` select the same fit. Supplying
+`from` will flag an unexpected change to the order of the steps.
+
+For calculations, retrieve a number rather than parsing a rounded estimate.
+For example, the percentage change in **odds** (not in probability) is:
+
+```{r}
+100 * (term_value(s, model = ticket, term = "Class2nd", stat = "ratio") - 1)
+```
+
+Without a sequence, `inline_term(ticket, term = "Class2nd")` extracts from
+the current fit instead.
+
+### When a comparison is unavailable
+
 Replacing sex with class is **not** the same as adding class. Both models can
 appear in a table, but mtab does not print an LRT for this pair:
 

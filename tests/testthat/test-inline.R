@@ -1,0 +1,83 @@
+test_that("mixed names are aliases, not new headings or live model references", {
+  m0 <- lm(mpg ~ wt, mtcars)
+  m1 <- update(m0, . ~ . + hp)
+  s <- model_sequence(m0, "my_model" = m1, update(m1, . ~ . + qsec))
+  expect_identical(s$models$label, c("Model 1", "my_model", "Model 3"))
+  expect_identical(s$models$source_name, c("m0", "m1", NA_character_))
+  hp <- unname(coef(m1)["hp"])
+  m1 <- lm(disp ~ hp, mtcars)
+  expect_false(isTRUE(all.equal(term_value(m1, "hp"), hp)))
+  rm(m1)
+  expect_equal(term_value(s, "hp", m1), hp)
+  expect_equal(term_value(s, "hp", my_model), hp)
+  for (key in list("my_model", "m1", 2L))
+    expect_equal(term_value(s, "hp", key), hp)
+  expect_error(term_value(s, "hp"), "multiple")
+  expect_error(term_value(s, "hp", not_a_model), "Unknown model")
+  expect_error(inline_term(s, "typo", m1), "typo")
+  expect_error(term_value(s, "hp", 0), "position")
+  expect_error(term_value(s, "hp", 1.5), "position")
+  expect_error(term_value(s, "hp", m1, ci_level = .95), "creating")
+  expect_error(inline_term(s, "hp", m1, ci_method = NULL), "creating")
+})
+
+test_that("collisions never select the wrong model, and lists need no source names", {
+  base <- lm(mpg ~ wt, mtcars)
+  full <- update(base, . ~ . + hp)
+  s <- model_sequence(full = base, full)
+  expect_error(inline_term(s, "wt", full), "Ambiguous")
+  expect_error(inline_term(s, "wt", "full"), "Ambiguous")
+  expect_equal(term_value(s, "hp", 2), unname(coef(full)["hp"]))
+  expect_error(inline_term(model_sequence(base, base), "wt", base), "Ambiguous")
+  fits <- list(A = base, full)
+  s <- model_sequence(fits)
+  expect_true(all(is.na(s$models$source_name)))
+  expect_equal(term_value(s, "wt", A), unname(coef(base)["wt"]))
+  expect_equal(term_value(s, "hp", "Model 2"), unname(coef(full)["hp"]))
+  expect_equal(term_value(model_sequence(list(base)), "wt"), unname(coef(base)["wt"]))
+})
+
+test_that("inline uses the table scale and computes from unrounded model values", {
+  for (fam in list(binomial(), poisson())) {
+    m <- if (fam$family == "binomial") glm(am ~ wt, mtcars, family = fam) else
+      glm(cyl ~ wt, mtcars, family = fam)
+    s <- model_sequence(m, ci_method = "wald", ci_level = .90)
+    b <- unname(coef(m)["wt"])
+    se <- unname(coef(summary(m))["wt", 2])
+    label <- if (fam$family == "binomial") "OR" else "IRR"
+    expected <- sprintf("%s = %.2f, 90%% CI [%.2f, %.2f]", label, exp(b),
+                        exp(b - qnorm(.95)*se), exp(b + qnorm(.95)*se))
+    expect_identical(inline_term(s, "wt"), expected)
+    expect_identical(inline_term(m, "wt", ci_method = "wald", ci_level = .90), expected)
+    expect_equal(term_value(s, "wt", stat = "estimate"), b)
+    expect_equal(term_value(s, "wt", stat = "ratio"), exp(b))
+    expect_equal(term_value(s, "wt", stat = "std_error"), se)
+    expect_equal(term_value(s, "wt", stat = "p_value"), unname(coef(summary(m))["wt", 4]))
+    display <- h_tab(s, omit = "wt")
+    expect_false("wt" %in% display$Term)
+    expect_identical(inline_term(s, "wt"), expected)
+  }
+  m <- lm(mpg ~ wt, mtcars)
+  expect_error(term_value(m, "wt", stat = "ratio"), "No ratio")
+  expect_error(term_value(m, "wt", stat = "typo"), "stat")
+})
+
+test_that("comparisons use only the verified stored pair", {
+  a <- lm(mpg ~ wt, mtcars)
+  b <- update(a, . ~ . + hp)
+  c <- update(b, . ~ . + qsec)
+  s <- model_sequence(a, Second = b, c)
+  delta <- summary(b)$r.squared - summary(a)$r.squared
+  expect_identical(inline_change(s, model = Second, from = a),
+                   sprintf("$\\Delta R^2$ = %.2f%%", 100 * delta))
+  expect_error(inline_change(s, model = c, from = a), "predecessor")
+  expect_error(inline_change(s, model = 1), "No stored comparison")
+  expect_error(inline_change(model_sequence(a,b,compare=FALSE), model = b), "No stored")
+  g <- glm(am ~ 1, mtcars, family=binomial())
+  h <- update(g, . ~ wt)
+  ss <- model_sequence(g, h)
+  cmp <- anova(g,h,test="LRT")
+  expect_identical(inline_change(ss, h, g),
+                   sprintf("$\\chi^2$(1) = %.2f, $p$ < .001", cmp$Deviance[2]))
+  expect_error(inline_change(model_sequence(h, update(h, . ~ hp)), model=2), "not nested")
+})

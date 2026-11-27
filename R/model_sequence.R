@@ -4,6 +4,9 @@
 #'   Supports lm, glm, lmerMod, glmerMod and glmmTMB. Only conditional
 #'   fixed effects are reported. Supported scales are Gaussian identity,
 #'   binomial logit, Poisson log and negative-binomial log (glmmTMB).
+#'   Bare fit symbols are also saved as lookup keys for inline reporting,
+#'   independently of table labels. For a supplied list, use its element
+#'   names or one-based positions; no original object names are inferred.
 #' @param ci_method Confidence interval method passed to parameters.
 #' @param ci_level Confidence level, between zero and one.
 #' @param compare Compare each model with its predecessor? Unsupported or
@@ -21,7 +24,17 @@
 #' h_tab(s)
 #' @export
 model_sequence <- function(..., ci_method = NULL, ci_level = 0.95, compare = TRUE) {
-  fits <- normalize_models(list(...))
+  inputs <- list(...)
+  if (length(inputs) == 1L && identical(class(inputs[[1L]]), "list")) {
+    inputs <- inputs[[1L]]
+    source_names <- rep(NA_character_, length(inputs))
+  } else {
+    exprs <- as.list(substitute(list(...)))[-1L]
+    source_names <- vapply(exprs, function(e) {
+      if (is.symbol(e)) as.character(e) else NA_character_
+    }, character(1), USE.NAMES = FALSE)
+  }
+  fits <- normalize_models(inputs)
   stopifnot(is.numeric(ci_level), length(ci_level) == 1L, ci_level > 0, ci_level < 1,
             is.logical(compare), length(compare) == 1L, !is.na(compare))
   models <- lapply(seq_along(fits), function(i) {
@@ -32,7 +45,7 @@ model_sequence <- function(..., ci_method = NULL, ci_level = 0.95, compare = TRU
       stop("Install ", engine, " to extract this fit.")
     fam <- stats::family(m)
     sm <- if (kind == "lm") summary(m)
-    data.frame(model_id = i, label = names(fits)[i], kind = kind,
+    data.frame(model_id = i, label = names(fits)[i], source_name = source_names[i], kind = kind,
                family = fam$family, link = fam$link,
                effect = effect_label(fam$family, fam$link), n = stats::nobs(m),
                r_squared = if (is.null(sm)) NA_real_ else sm$r.squared,

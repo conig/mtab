@@ -1,5 +1,9 @@
 # mtab 0.1.0
 
+* `inline_term()` and `term_value()` report a coefficient from a fit or saved
+  sequence; `inline_change()` reports a verified adjacent-model comparison.
+  Select fits by their original symbol, explicit table label, or position.
+
 * `h_tab(labels = ..., omit = ...)` can relabel coefficients and hide adjustment
   terms in the displayed table. Model comparisons and APA indentation are
   retained even when a model has no visible coefficients.

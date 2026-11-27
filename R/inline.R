@@ -1,0 +1,137 @@
+#' Report a stored coefficient or model comparison inline
+#'
+#' @param x A model_sequence(), or (for coefficient helpers) one supported fit.
+#' @param term Exactly one original coefficient name, e.g. `"(Intercept)"` or
+#'   `"wt:hp"`. Display labels and omitted table rows do not affect lookup.
+#' @param model One-based model position, table label, or original fit symbol.
+#'   Bare names first match saved keys without evaluating the object. If not a
+#'   key, a variable containing a string or position can be used. Ambiguous
+#'   names are errors; use a position instead. Optional for a single fit.
+#' @param from Optional selector for the expected predecessor. This checks
+#'   the stored comparison; it does not request a different test.
+#' @param stat Numeric quantity to return: `"estimate"` (link scale),
+#'   `"ratio"` (OR or IRR), `"std_error"`, `"conf_low"`, `"conf_high"`
+#'   (link-scale limits), `"statistic"`, or `"p_value"`.
+#' @inheritParams model_sequence
+#' @details Confidence options are for direct fits only. When you supply a
+#'   sequence, its original estimates and intervals are used even if the fit
+#'   in your workspace has been replaced. Expression arguments such as
+#'   `update(m0, . ~ . + hp)` have no source-name key.
+#' @return inline_term() returns an estimate and confidence interval as a
+#'   character scalar on the default table scale. term_value() returns one
+#'   unrounded number. inline_change() returns a change in R-squared or an
+#'   LRT fragment with R Markdown math notation. Missing results, including
+#'   refused comparisons, raise an error rather than printing an empty value.
+#' @examples
+#' m0 <- lm(mpg ~ wt, mtcars)
+#' m1 <- update(m0, . ~ . + hp)
+#' s <- model_sequence(m0, Power = m1)
+#' inline_term(m1, term = "wt")
+#' inline_term(s, model = Power, term = "wt")
+#' term_value(s, model = "m1", term = "hp")
+#' inline_change(s, model = m1, from = m0)
+#' @export
+inline_term <- function(x, term, model = NULL, ci_method = NULL, ci_level = 0.95) {
+  s <- inline_sequence(x, ci_method, ci_level, !missing(ci_method) || !missing(ci_level))
+  id <- resolve_model(s, substitute(model), parent.frame())
+  r <- lookup_term(s, id, term)
+  effect <- s$models$effect[id]
+  values <- c(r$estimate, r$conf_low, r$conf_high)
+  if (anyNA(values)) stop("Estimate or interval unavailable for term: ", term, call. = FALSE)
+  values <- number(if (effect == "b") values else exp(values))
+  sprintf("%s = %s, %s%% CI [%s, %s]", effect, values[1], format(100 * r$ci_level),
+          values[2], values[3])
+}
+
+#' @rdname inline_term
+#' @export
+term_value <- function(x, term, model = NULL, stat = "estimate",
+                       ci_method = NULL, ci_level = 0.95) {
+  s <- inline_sequence(x, ci_method, ci_level, !missing(ci_method) || !missing(ci_level))
+  id <- resolve_model(s, substitute(model), parent.frame())
+  r <- lookup_term(s, id, term)
+  allowed <- c("estimate", "ratio", "std_error", "conf_low", "conf_high", "statistic", "p_value")
+  if (!is_string(stat) || !stat %in% allowed)
+    stop("stat must be one of: ", paste(allowed, collapse = ", "), call. = FALSE)
+  if (stat == "ratio") {
+    if (!s$models$effect[id] %in% c("OR", "IRR"))
+      stop("No ratio for this model's effect scale.", call. = FALSE)
+    value <- exp(r$estimate)
+  } else {
+    value <- r[[stat]]
+  }
+  if (is.na(value)) stop(stat, " unavailable for term: ", term, call. = FALSE)
+  unname(value)
+}
+
+#' @rdname inline_term
+#' @export
+inline_change <- function(x, model = NULL, from = NULL) {
+  if (!inherits(x, "model_sequence")) stop("Supply a model_sequence() for comparisons.")
+  id <- resolve_model(x, substitute(model), parent.frame())
+  cmp <- x$comparisons[x$comparisons$to == id, , drop = FALSE]
+  if (!nrow(cmp)) stop("No stored comparison for ", x$models$label[id], ".", call. = FALSE)
+  if (!missing(from) && resolve_model(x, substitute(from), parent.frame()) != cmp$from)
+    stop("Stored predecessor is ", x$models$label[cmp$from], ", not the requested model.",
+         call. = FALSE)
+  if (!is.na(cmp$reason)) stop("Not compared: ", cmp$reason, call. = FALSE)
+  if (is.na(cmp$statistic)) stop("Comparison statistic unavailable.", call. = FALSE)
+  if (cmp$method == "delta_r2")
+    return(sprintf("$\\Delta R^2$ = %s%%", number(100 * cmp$statistic)))
+  p <- format_p(cmp$p_value)
+  op <- if (startsWith(p, "<") || startsWith(p, ">")) "" else "= "
+  sprintf("$\\chi^2$(%s) = %s, $p$ %s%s", cmp$df, number(cmp$statistic), op, p)
+}
+
+inline_sequence <- function(x, ci_method, ci_level, has_options) {
+  if (inherits(x, "model_sequence")) {
+    if (has_options)
+      stop("Set confidence options when creating model_sequence().", call. = FALSE)
+    return(x)
+  }
+  if (is.na(model_kind(x))) stop("Supply one fitted model or a model_sequence().", call. = FALSE)
+  model_sequence(x, ci_method = ci_method, ci_level = ci_level, compare = FALSE)
+}
+
+is_string <- function(x) is.character(x) && length(x) == 1L && !is.na(x) && nzchar(x)
+
+resolve_model <- function(s, expr, env) {
+  models <- s$models
+  match_key <- function(key) {
+    hits <- union(which(models$label == key), which(models$source_name == key))
+    if (length(hits) > 1L)
+      stop("Ambiguous model key '", key, "'; use a one-based position.", call. = FALSE)
+    hits
+  }
+  if (is.symbol(expr)) {
+    key <- as.character(expr)
+    hit <- match_key(key)
+    if (length(hit)) return(hit)
+    # Only evaluate a programmatic selector after ruling out a stored key.
+    if (!exists(key, envir = env, inherits = TRUE))
+      stop("Unknown model key: ", key, call. = FALSE)
+  }
+  value <- eval(expr, env)
+  if (is.null(value)) {
+    if (nrow(models) == 1L) return(1L)
+    stop("Specify model for a sequence with multiple fits.", call. = FALSE)
+  }
+  if (is.numeric(value) && length(value) == 1L && is.finite(value) &&
+      value >= 1 && value <= nrow(models) && value == floor(value))
+    return(as.integer(value))
+  if (is_string(value)) {
+    hit <- match_key(value)
+    if (length(hit)) return(hit)
+    stop("Unknown model key: ", value, call. = FALSE)
+  }
+  stop("Select a model by its saved name or one-based position.", call. = FALSE)
+}
+
+lookup_term <- function(s, id, term) {
+  if (!is_string(term)) stop("Supply one original coefficient name.", call. = FALSE)
+  r <- s$terms[s$terms$model_id == id & s$terms$term == term, , drop = FALSE]
+  if (nrow(r) != 1L)
+    stop("Expected one coefficient named '", term, "' in ", s$models$label[id],
+         "; found ", nrow(r), ".", call. = FALSE)
+  r
+}

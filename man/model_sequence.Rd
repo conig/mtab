@@ -10,7 +10,10 @@ model_sequence(..., ci_method = NULL, ci_level = 0.95, compare = TRUE)
 \item{...}{One or more fitted models, optionally named, or one list of fits.
 Supports lm, glm, lmerMod, glmerMod and glmmTMB. Only conditional
 fixed effects are reported. Supported scales are Gaussian identity,
-binomial logit, Poisson log and negative-binomial log (glmmTMB).}
+binomial logit, Poisson log and negative-binomial log (glmmTMB).
+Bare fit symbols are also saved as lookup keys for inline reporting,
+independently of table labels. For a supplied list, use its element
+names or one-based positions; no original object names are inferred.}
 
 \item{ci_method}{Confidence interval method passed to parameters.}
 

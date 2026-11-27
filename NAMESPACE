@@ -3,5 +3,8 @@
 S3method(papaja::apa_table,h_tab)
 export(apa_table.h_tab)
 export(h_tab)
+export(inline_change)
+export(inline_term)
 export(model_sequence)
 export(tab)
+export(term_value)
