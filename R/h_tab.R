@@ -123,30 +123,20 @@ h_tab <- function(
       }
     } else {
       cmp <- x$comparisons[x$comparisons$to == i, , drop = FALSE]
-      comparison <- " "
-      if (nrow(cmp)) {
-        comparison <- if (!is.na(cmp$reason)) {
-          paste("Not compared:", cmp$reason)
-        } else if (cmp$method == "delta_r2") {
-          paste0(number(100 * cmp$statistic), "%")
-        } else if (cmp$method == "F") {
-          format_change(cmp)
-        } else {
-          sprintf(
-            "$\\chi^2$(%s) = %s, $p$ = %s",
-            cmp$df,
-            number(cmp$statistic),
-            format_p(cmp$p_value)
-          )
-        }
-      }
-      if (m$kind == "lm") {
-        header$R2 <- paste0(number(100 * m$r_squared), "%")
-        header[["$\\triangle R^2$"]] <- comparison
-      } else if (is_quasi_glm(m$kind, m$family)) {
-        header[["F test"]] <- comparison
+      # A refused/absent comparison still has a placeholder in the fit's
+      # conventional column. A verified pair carries its own method.
+      method <- if (nrow(cmp) && is.na(cmp$reason)) {
+        cmp$method
       } else {
-        header[["Likelihood Ratio Test"]] <- comparison
+        comparison_method(m)
+      }
+      if (method == "delta_r2") {
+        header$R2 <- paste0(number(100 * m$r_squared), "%")
+      }
+      header[[stacked_comparison_titles[[method]]]] <- if (nrow(cmp)) {
+        comparison_cell(cmp, legacy_stacked = TRUE)
+      } else {
+        " "
       }
     }
     display <- present_terms(block, terms, labels, omit, factor_rows)

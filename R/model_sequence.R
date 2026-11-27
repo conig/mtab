@@ -67,55 +67,7 @@ model_sequence <- function(
   })
   models <- do.call(rbind, models)
   terms <- lapply(seq_along(fits), function(i) {
-    args <- list(
-      model = fits[[i]],
-      ci = ci_level,
-      ci_method = ci_method,
-      effects = "fixed"
-    )
-    if (models$kind[i] == "glmmTMB") {
-      args$component <- "conditional"
-    }
-    p <- if (is_quasi_glm(models$kind[i], models$family[i])) {
-      quasi_parameters(fits[[i]], ci_level, ci_method)
-    } else {
-      as.data.frame(do.call(parameters::model_parameters, args))
-    }
-    if ("Component" %in% names(p)) {
-      p <- p[p$Component == "conditional", , drop = FALSE]
-    }
-    stat <- intersect(c("t", "z"), names(p))
-    # Some engines omit aliased coefficients from the parameter summary.
-    # Retain their IDs so a wide table can distinguish them from absent terms.
-    beta <- switch(
-      models$kind[i],
-      glmmTMB = glmmTMB::fixef(fits[[i]])$cond,
-      lmerMod = ,
-      glmerMod = lme4::fixef(fits[[i]], add.dropped = TRUE),
-      stats::coef(fits[[i]])
-    )
-    dropped <- setdiff(names(beta)[is.na(beta)], p$Parameter)
-    reported <- seq_len(nrow(p))
-    if (length(dropped)) {
-      p <- p[c(reported, rep(NA_integer_, length(dropped))), , drop = FALSE]
-      p$Parameter[is.na(p$Parameter)] <- dropped
-    }
-    data.frame(
-      model_id = i,
-      component = "conditional",
-      term = p$Parameter,
-      factor_metadata(fits[[i]], p$Parameter),
-      reported = seq_len(nrow(p)) %in% reported,
-      scale = "link",
-      estimate = p$Coefficient,
-      std_error = p$SE,
-      conf_low = p$CI_low,
-      conf_high = p$CI_high,
-      ci_level = ci_level,
-      statistic_type = if (length(stat)) stat[1] else NA_character_,
-      statistic = if (length(stat)) p[[stat[1]]] else NA_real_,
-      p_value = if (is.null(p$p)) NA_real_ else p$p
-    )
+    fit_terms(fits[[i]], i, ci_method, ci_level)
   })
   pairs <- empty_comparisons()
   if (compare && length(fits) > 1L) {

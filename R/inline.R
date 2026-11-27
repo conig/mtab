@@ -143,12 +143,14 @@ stored_comparison <- function(x, id, from, env) {
   cmp
 }
 
-format_change <- function(cmp) {
+format_change <- function(cmp, legacy_stacked = FALSE) {
   if (cmp$method == "delta_r2") {
     return(sprintf("$\\Delta R^2$ = %s%%", number(100 * cmp$statistic)))
   }
   p <- format_p(cmp$p_value)
-  op <- if (startsWith(p, "<") || startsWith(p, ">")) "" else "= "
+  # Keep the original stacked LRT spelling (including threshold p-values).
+  threshold <- startsWith(p, "<") || startsWith(p, ">")
+  op <- if (threshold && !(legacy_stacked && cmp$method == "LRT")) "" else "= "
   test <- if (cmp$method == "F") {
     sprintf("$F$(%s, %s)", cmp$df, cmp$df_residual)
   } else {
@@ -167,7 +169,7 @@ inline_sequence <- function(x, ci_method, ci_level, has_options) {
     }
     return(x)
   }
-  if (is.na(model_kind(x))) {
+  if (identical(class(x), "list")) {
     stop("Supply one fitted model or a model_sequence().", call. = FALSE)
   }
   model_sequence(x, ci_method = ci_method, ci_level = ci_level, compare = FALSE)

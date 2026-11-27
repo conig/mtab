@@ -1,50 +1,3 @@
-model_info <- function(m, i, label, source_name) {
-  kind <- model_kind(m)
-  engine <- switch(
-    kind,
-    glmmTMB = "glmmTMB",
-    glmerMod = "lme4",
-    lmerMod = "lme4"
-  )
-  if (!is.null(engine) && !requireNamespace(engine, quietly = TRUE)) {
-    stop("Install ", engine, " to extract this fit.")
-  }
-  fam <- stats::family(m)
-  sm <- if (kind == "lm") summary(m)
-  data.frame(
-    model_id = i,
-    label = label,
-    source_name = source_name,
-    kind = kind,
-    family = fam$family,
-    link = fam$link,
-    effect = effect_label(fam$family, fam$link, kind),
-    n = stats::nobs(m),
-    r_squared = if (is.null(sm)) NA_real_ else sm$r.squared,
-    adj_r_squared = if (is.null(sm)) NA_real_ else sm$adj.r.squared,
-    aic = stats::AIC(m),
-    bic = stats::BIC(m),
-    groups = I(list(fitted_groups(m, kind))),
-    converged = convergence(m, kind)
-  )
-}
-
-# Engine grouping vectors are aligned with the fitted frame, including subset
-# and na.action. Count observed IDs, not declared (possibly unused) levels.
-fitted_groups <- function(m, kind) {
-  flist <- switch(
-    kind,
-    glmmTMB = glmmTMB::getME(m, "flist"),
-    lmerMod = ,
-    glmerMod = lme4::getME(m, "flist")
-  )
-  if (!length(flist)) {
-    return(integer())
-  }
-  used <- stats::complete.cases(stats::model.response(stats::model.frame(m)))
-  vapply(flist, function(f) length(unique(f[used & !is.na(f)])), integer(1))
-}
-
 stat_fields <- c(
   nobs = "n",
   r2 = "r_squared",
@@ -176,7 +129,13 @@ stat_cells <- function(x, keys, group_labels, legacy_wide = FALSE) {
   cells
 }
 
-comparison_cell <- function(cmp) {
+stacked_comparison_titles <- c(
+  delta_r2 = "$\\triangle R^2$",
+  LRT = "Likelihood Ratio Test",
+  F = "F test"
+)
+
+comparison_cell <- function(cmp, legacy_stacked = FALSE) {
   if (!is.na(cmp$reason)) {
     return(paste("Not compared:", cmp$reason))
   }
@@ -186,7 +145,7 @@ comparison_cell <- function(cmp) {
   if (cmp$method == "delta_r2") {
     return(paste0(number(100 * cmp$statistic), "%"))
   }
-  format_change(cmp)
+  format_change(cmp, legacy_stacked = legacy_stacked)
 }
 
 #' Extract or format one model-level statistic
@@ -254,9 +213,6 @@ selected_model_stat <- function(x, stat, model, group, from, env, formatted) {
   if (!inherits(x, "model_sequence")) {
     if (stat == "comparison") {
       stop("Supply a model_sequence() for comparisons.", call. = FALSE)
-    }
-    if (is.na(model_kind(x))) {
-      stop("Supply one fitted model or a model_sequence().", call. = FALSE)
     }
     x <- list(models = model_info(x, 1L, "Model 1", NA_character_))
   }
