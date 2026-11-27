@@ -1,14 +1,16 @@
-#' Report a stored coefficient or model comparison inline
+#' Report a coefficient inline or extract its unrounded value
 #'
-#' @param x A model_sequence(), or (for coefficient helpers) one supported fit.
+#' Use `inline_term()` for text such as an odds ratio and its confidence
+#' interval. Use `term_value()` for arithmetic: its default is the
+#' untransformed coefficient, not the ratio shown in the table.
+#'
+#' @param x One supported fitted model or a saved [model_sequence()].
 #' @param term Exactly one original coefficient name, e.g. `"(Intercept)"` or
 #'   `"wt:hp"`. Display labels and omitted table rows do not affect lookup.
 #' @param model One-based model position, table label, or original fit symbol.
 #'   Bare names first match saved keys without evaluating the object. If not a
 #'   key, a variable containing a string or position can be used. Ambiguous
 #'   names are errors; use a position instead. Optional for a single fit.
-#' @param from Optional selector for the expected predecessor. This checks
-#'   the stored comparison; it does not request a different test.
 #' @param stat Numeric quantity to return: `"estimate"` (link scale),
 #'   `"ratio"` (OR or IRR), `"std_error"`, `"conf_low"`, `"conf_high"`
 #'   (link-scale limits), `"statistic"`, or `"p_value"`.
@@ -17,11 +19,12 @@
 #'   sequence, its original estimates and intervals are used even if the fit
 #'   in your workspace has been replaced. Expression arguments such as
 #'   `update(m0, . ~ . + hp)` have no source-name key.
-#' @return inline_term() returns an estimate and confidence interval as a
-#'   character scalar on the default table scale. term_value() returns one
-#'   unrounded number. inline_change() returns a change in R-squared or a
-#'   test fragment (LRT or F) with R Markdown math notation. Missing results, including
-#'   refused comparisons, raise an error rather than printing an empty value.
+#' @return `inline_term()` returns one character string containing the
+#'   estimate and confidence interval on the default table scale (`b`, OR or
+#'   IRR). `term_value()` returns one unrounded number on the scale selected
+#'   by `stat`. Both signal an error if the requested value is unavailable.
+#' @seealso [inline_change()] for an adjacent comparison; [model_value()] and
+#'   [inline_model()] for a statistic from the whole model.
 #' @examples
 #' m0 <- lm(mpg ~ wt, mtcars)
 #' m1 <- update(m0, . ~ . + hp)
@@ -29,7 +32,8 @@
 #' inline_term(m1, term = "wt")
 #' inline_term(s, model = Power, term = "wt")
 #' term_value(s, model = "m1", term = "hp")
-#' inline_change(s, model = m1, from = m0)
+#' odds <- glm(am ~ wt, mtcars, family = binomial())
+#' term_value(odds, "wt", stat = "ratio", ci_method = "wald")
 #' @export
 inline_term <- function(
   x,
@@ -110,7 +114,26 @@ term_value <- function(
   unname(value)
 }
 
-#' @rdname inline_term
+#' Report the change from one model to the next
+#'
+#' Format the comparison already stored for two adjacent models. This does
+#' not refit the models or test an arbitrary pair.
+#'
+#' @param x A [model_sequence()] created with comparisons enabled.
+#' @param model The later fit in the pair. Select it by its table label,
+#'   original fit symbol, or one-based position.
+#' @param from Optional selector for the expected predecessor, using the same
+#'   naming rules as `model`. A mismatch is an error, not a new comparison.
+#' @return One character string in R Markdown math notation: the change in
+#'   ordinary R-squared as a percentage, or a likelihood-ratio or F test with
+#'   degrees of freedom and p-value. A missing or refused comparison raises
+#'   an error; inspect `x$comparisons$reason` to see why a pair was refused.
+#' @seealso [model_value()] with `stat = "comparison"` for the numeric statistic.
+#' @examples
+#' m0 <- lm(mpg ~ wt, mtcars)
+#' m1 <- update(m0, . ~ . + hp)
+#' s <- model_sequence(m0, Power = m1)
+#' inline_change(s, model = Power, from = m0)
 #' @export
 inline_change <- function(x, model = NULL, from = NULL) {
   if (!inherits(x, "model_sequence")) {

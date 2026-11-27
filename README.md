@@ -36,5 +36,19 @@ table. Use `s$terms`, `s$models`, and `s$comparisons` for unrounded
 results. With papaja installed, `papaja::apa_table(h_tab(s))` uses the
 table’s indentation automatically.
 
+### Which function do I need?
+
+| Task | Use |
+|:---|:---|
+| Show coefficients for one fit | `tab(weight)` |
+| Extract unrounded results once | `s <- model_sequence(Weight = weight, Power = power)` |
+| Compare fits side by side | `h_tab(s, layout = "wide")` |
+| Report a coefficient and its CI in text | `inline_term(s, "wt", model = power)` |
+| Get the unrounded coefficient | `term_value(s, "wt", model = power)` |
+| Report the change between adjacent fits | `inline_change(s, model = power, from = weight)` |
+| Get a model statistic as a number | `model_value(power, "r2")` |
+| Report that statistic in text | `inline_model(power, "r2")` |
+| Send the finished table to papaja | `papaja::apa_table(h_tab(s))` (dispatches to `apa_table.h_tab()`) |
+
 See [What did the next model add?](vignettes/model-sequences.Rmd) for a
 worked Titanic example, including a comparison mtab declines to report.

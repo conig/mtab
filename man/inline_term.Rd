@@ -3,8 +3,7 @@
 \name{inline_term}
 \alias{inline_term}
 \alias{term_value}
-\alias{inline_change}
-\title{Report a stored coefficient or model comparison inline}
+\title{Report a coefficient inline or extract its unrounded value}
 \usage{
 inline_term(x, term, model = NULL, ci_method = NULL, ci_level = 0.95)
 
@@ -16,11 +15,9 @@ term_value(
   ci_method = NULL,
   ci_level = 0.95
 )
-
-inline_change(x, model = NULL, from = NULL)
 }
 \arguments{
-\item{x}{A model_sequence(), or (for coefficient helpers) one supported fit.}
+\item{x}{One supported fitted model or a saved \code{\link[=model_sequence]{model_sequence()}}.}
 
 \item{term}{Exactly one original coefficient name, e.g. \code{"(Intercept)"} or
 \code{"wt:hp"}. Display labels and omitted table rows do not affect lookup.}
@@ -41,19 +38,17 @@ intervals using the estimated dispersion.}
 \item{stat}{Numeric quantity to return: \code{"estimate"} (link scale),
 \code{"ratio"} (OR or IRR), \code{"std_error"}, \code{"conf_low"}, \code{"conf_high"}
 (link-scale limits), \code{"statistic"}, or \code{"p_value"}.}
-
-\item{from}{Optional selector for the expected predecessor. This checks
-the stored comparison; it does not request a different test.}
 }
 \value{
-inline_term() returns an estimate and confidence interval as a
-character scalar on the default table scale. term_value() returns one
-unrounded number. inline_change() returns a change in R-squared or a
-test fragment (LRT or F) with R Markdown math notation. Missing results, including
-refused comparisons, raise an error rather than printing an empty value.
+\code{inline_term()} returns one character string containing the
+estimate and confidence interval on the default table scale (\code{b}, OR or
+IRR). \code{term_value()} returns one unrounded number on the scale selected
+by \code{stat}. Both signal an error if the requested value is unavailable.
 }
 \description{
-Report a stored coefficient or model comparison inline
+Use \code{inline_term()} for text such as an odds ratio and its confidence
+interval. Use \code{term_value()} for arithmetic: its default is the
+untransformed coefficient, not the ratio shown in the table.
 }
 \details{
 Confidence options are for direct fits only. When you supply a
@@ -68,5 +63,10 @@ s <- model_sequence(m0, Power = m1)
 inline_term(m1, term = "wt")
 inline_term(s, model = Power, term = "wt")
 term_value(s, model = "m1", term = "hp")
-inline_change(s, model = m1, from = m0)
+odds <- glm(am ~ wt, mtcars, family = binomial())
+term_value(odds, "wt", stat = "ratio", ci_method = "wald")
+}
+\seealso{
+\code{\link[=inline_change]{inline_change()}} for an adjacent comparison; \code{\link[=model_value]{model_value()}} and
+\code{\link[=inline_model]{inline_model()}} for a statistic from the whole model.
 }

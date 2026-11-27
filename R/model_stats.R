@@ -150,22 +150,34 @@ comparison_cell <- function(cmp, legacy_stacked = FALSE) {
 
 #' Extract or format one model-level statistic
 #'
+#' Use `model_value()` when you need a number for a calculation, or
+#' `inline_model()` when inserting the same result into manuscript text.
+#' Neither function requires you to build or parse a table.
+#'
 #' @param x One supported fit, or a saved model_sequence(). A comparison
 #'   requires a sequence with a verified adjacent pair.
 #' @inheritParams inline_term
-#' @param stat One of `nobs`, `groups`, `r2`, `adj_r2`, `aic`, `bic`, or
-#'   `comparison`. R-squared measures are defined here for lm fits only.
+#' @param from For `stat = "comparison"` only: optional selector for the
+#'   expected predecessor. See [inline_change()].
+#' @param stat One statistic: `"nobs"` counts observations in the fit;
+#'   `"groups"` counts observed levels of a grouping factor; `"r2"` and
+#'   `"adj_r2"` are ordinary and adjusted R-squared for linear models;
+#'   `"aic"` and `"bic"` are information criteria when available;
+#'   `"comparison"` uses the stored change from the preceding fit.
 #' @param group Original random-effects grouping factor name (a string);
-#'   optional if there is just one. Counts are based on observed groups in
+#'   only for `stat = "groups"`, and optional if there is just one. Counts are based on observed groups in
 #'   the fitted data (conditional component for glmmTMB), not factor levels.
 #' @return model_value() returns an unrounded numeric scalar. R-squared and
 #'   its change are proportions; for an LRT or F test, comparison returns the
-#'   test statistic. inline_model() formats the value for text: R-squared as a
-#'   percentage, or the full comparison fragment as in inline_change().
+#'   test statistic. `inline_model()` returns one character string: counts as
+#'   integers, R-squared as a percentage, AIC/BIC to two decimal places,
+#'   or the full comparison fragment as in [inline_change()].
 #'   Unsupported or unavailable values raise an error.
+#' @seealso [term_value()] and [inline_term()] for individual coefficients.
 #' @examples
 #' m <- lm(mpg ~ wt, mtcars)
-#' model_value(m, "nobs")
+#' model_value(m, "r2")   # numeric proportion
+#' inline_model(m, "r2")  # formatted percentage
 #' s <- model_sequence(m, Power = update(m, . ~ . + hp))
 #' model_value(s, "adj_r2", model = Power)
 #' inline_model(s, "comparison", model = Power, from = m)

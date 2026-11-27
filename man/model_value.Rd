@@ -13,8 +13,11 @@ inline_model(x, stat, model = NULL, group = NULL, from = NULL)
 \item{x}{One supported fit, or a saved model_sequence(). A comparison
 requires a sequence with a verified adjacent pair.}
 
-\item{stat}{One of \code{nobs}, \code{groups}, \code{r2}, \code{adj_r2}, \code{aic}, \code{bic}, or
-\code{comparison}. R-squared measures are defined here for lm fits only.}
+\item{stat}{One statistic: \code{"nobs"} counts observations in the fit;
+\code{"groups"} counts observed levels of a grouping factor; \code{"r2"} and
+\code{"adj_r2"} are ordinary and adjusted R-squared for linear models;
+\code{"aic"} and \code{"bic"} are information criteria when available;
+\code{"comparison"} uses the stored change from the preceding fit.}
 
 \item{model}{One-based model position, table label, or original fit symbol.
 Bare names first match saved keys without evaluating the object. If not a
@@ -22,26 +25,33 @@ key, a variable containing a string or position can be used. Ambiguous
 names are errors; use a position instead. Optional for a single fit.}
 
 \item{group}{Original random-effects grouping factor name (a string);
-optional if there is just one. Counts are based on observed groups in
+only for \code{stat = "groups"}, and optional if there is just one. Counts are based on observed groups in
 the fitted data (conditional component for glmmTMB), not factor levels.}
 
-\item{from}{Optional selector for the expected predecessor. This checks
-the stored comparison; it does not request a different test.}
+\item{from}{For \code{stat = "comparison"} only: optional selector for the
+expected predecessor. See \code{\link[=inline_change]{inline_change()}}.}
 }
 \value{
 model_value() returns an unrounded numeric scalar. R-squared and
 its change are proportions; for an LRT or F test, comparison returns the
-test statistic. inline_model() formats the value for text: R-squared as a
-percentage, or the full comparison fragment as in inline_change().
+test statistic. \code{inline_model()} returns one character string: counts as
+integers, R-squared as a percentage, AIC/BIC to two decimal places,
+or the full comparison fragment as in \code{\link[=inline_change]{inline_change()}}.
 Unsupported or unavailable values raise an error.
 }
 \description{
-Extract or format one model-level statistic
+Use \code{model_value()} when you need a number for a calculation, or
+\code{inline_model()} when inserting the same result into manuscript text.
+Neither function requires you to build or parse a table.
 }
 \examples{
 m <- lm(mpg ~ wt, mtcars)
-model_value(m, "nobs")
+model_value(m, "r2")   # numeric proportion
+inline_model(m, "r2")  # formatted percentage
 s <- model_sequence(m, Power = update(m, . ~ . + hp))
 model_value(s, "adj_r2", model = Power)
 inline_model(s, "comparison", model = Power, from = m)
+}
+\seealso{
+\code{\link[=term_value]{term_value()}} and \code{\link[=inline_term]{inline_term()}} for individual coefficients.
 }

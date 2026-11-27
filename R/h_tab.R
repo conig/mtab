@@ -1,7 +1,13 @@
 #' Format a sequence of regression models as a hierarchical table
 #'
+#' Use the default stacked layout to read down one model at a time. Use
+#' `layout = "wide"` to follow the same coefficient across models.
+#' Both layouts return a table, not a rendered document.
+#'
 #' @inheritParams model_sequence
-#' @param ... Fitted models, a list of fits, or an existing model_sequence().
+#' @param ... Fitted models in reporting order, a list of fits, or one saved
+#'   [model_sequence()]. When supplying a sequence, set `ci_method`,
+#'   `ci_level`, and `compare` when creating it, not when formatting it.
 #' @inheritParams tab
 #' @param conv_fail_label Suffix for model labels when convergence failed.
 #'   Use NULL for no suffix.
@@ -33,13 +39,18 @@
 #'   lm fits and any requested comparisons. A dash denotes an absent term or
 #'   inapplicable statistic; unavailable estimates or intervals are identified.
 #'   Models must share an effect scale and have distinct column headings.
-#' @return An h_tab data.table with model headings followed by coefficients,
-#'   and indent and convergence attributes for presentation.
+#' @return A `data.table` of class `h_tab`. In stacked layout, each model
+#'   heading is followed by its coefficient rows. In wide layout, each model
+#'   is a column and model statistics appear below the coefficients. The
+#'   `indent` and `convergence` attributes hold presentation metadata.
+#' @seealso [tab()] for coefficients alone; [apa_table.h_tab()] to pass an
+#'   `h_tab` to papaja.
 #' @examples
 #' m <- lm(mpg ~ wt, mtcars)
 #' h_tab(Weight = m, Power = update(m, . ~ . + hp))
 #' h_tab(m, update(m, . ~ . + hp), labels = c(hp = "Horsepower"), omit = "wt")
-#' h_tab(Weight = m, Power = update(m, . ~ . + hp), layout = "wide")
+#' s <- model_sequence(Weight = m, Power = update(m, . ~ . + hp))
+#' h_tab(s, layout = "wide", model_stats = c("nobs", "r2", "comparison"))
 #' @export
 h_tab <- function(
   ...,

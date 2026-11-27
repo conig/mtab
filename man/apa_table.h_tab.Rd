@@ -2,7 +2,7 @@
 % Please edit documentation in R/h_tab_methods.R
 \name{apa_table.h_tab}
 \alias{apa_table.h_tab}
-\title{apa_table.h_tab}
+\title{Send an mtab table to papaja with its row indentation}
 \usage{
 \method{apa_table}{h_tab}(
   x,
@@ -22,34 +22,51 @@
 )
 }
 \arguments{
-\item{x}{passed to papaja::apa_table}
+\item{x}{A table from \code{\link[=h_tab]{h_tab()}} or from \code{\link[=tab]{tab()}} with \code{factor_rows = TRUE}.}
 
-\item{caption}{passed to papaja::apa_table}
+\item{caption, note}{Optional text above and below the table, respectively.}
 
-\item{note}{passed to papaja::apa_table}
+\item{stub_indents}{List identifying the rows to indent at each level.
+\code{NULL} uses mtab's indentation. Supply your own list to override it.}
 
-\item{stub_indents}{passed to papaja::apa_table}
+\item{added_stub_head}{Heading for an added row-name column, if shown.}
 
-\item{added_stub_head}{passed to papaja::apa_table}
+\item{col_spanners}{Named list of column ranges, e.g.
+\code{list("Models" = c(2, 3))} spans columns two through three.}
 
-\item{col_spanners}{passed to papaja::apa_table}
+\item{midrules}{Row numbers after which to draw horizontal rules.}
 
-\item{midrules}{passed to papaja::apa_table}
+\item{placement}{LaTeX table placement preference; \code{"tbp"} allows top,
+bottom or a separate page.}
 
-\item{placement}{passed to papaja::apa_table}
+\item{landscape}{Use landscape orientation where the output format supports it?}
 
-\item{landscape}{passed to papaja::apa_table}
+\item{font_size}{Optional LaTeX font size such as \code{"small"}.}
 
-\item{font_size}{passed to papaja::apa_table}
+\item{escape}{Escape special LaTeX characters? The default, \code{FALSE}, keeps
+mtab's math markup intact; take care with special characters in labels.}
 
-\item{escape}{passed to papaja::apa_table}
+\item{span_text_columns}{Span both columns in a two-column PDF document?}
 
-\item{span_text_columns}{passed to papaja::apa_table}
+\item{format.args}{Named list of formatting arguments for numeric values.
+Coefficient cells from mtab are already formatted text.}
 
-\item{format.args}{passed to papaja::apa_table}
-
-\item{...}{passed to papaja::apa_table}
+\item{...}{Additional table options forwarded to \code{\link[papaja:apa_table]{papaja::apa_table()}},
+such as \code{align}. Some layout options are specific to PDF output.}
+}
+\value{
+The result of \code{\link[papaja:apa_table]{papaja::apa_table()}}: table source marked for knitr
+to include as-is, rather than an mtab data table.
 }
 \description{
-htab method for apa_table
+Call \code{\link[papaja:apa_table]{papaja::apa_table()}} on an \code{h_tab} object. This method supplies
+the stored indentation; papaja produces the output for the document.
+You do not need papaja to create the underlying table.
+}
+\examples{
+if (requireNamespace("papaja", quietly = TRUE)) {
+  m <- lm(mpg ~ wt, data = mtcars)
+  tbl <- h_tab(Weight = m, Power = update(m, . ~ . + hp))
+  papaja::apa_table(tbl, caption = "Predictors of fuel economy")
+}
 }

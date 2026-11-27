@@ -18,7 +18,8 @@ tab(
 )
 }
 \arguments{
-\item{model}{One supported fitted model.}
+\item{model}{One fitted regression model; see \code{\link[=model_sequence]{model_sequence()}} for
+supported classes, families and links.}
 
 \item{ci_method}{Confidence interval method. NULL preserves the model's
 default; supported Wald intervals use the fitted model's coefficient
@@ -32,8 +33,9 @@ ORs and IRRs and identity otherwise.}
 
 \item{transf_name}{Display label for the transformed estimate.}
 
-\item{replace}{Optional named vector of regular-expression replacements for
-displayed term labels.}
+\item{replace}{Optional named character vector applied to the final term
+labels: names are regular expressions and values are replacements.
+For exact coefficient names, prefer \code{labels}.}
 
 \item{ci_level}{Confidence level, between zero and one.}
 
@@ -55,9 +57,20 @@ coefficients. Applies to tab() and stacked h_tab(), not wide tables.}
 factor name hides its main-effect block, not its interactions.}
 }
 \value{
-A data.table of formatted coefficients. Use model_sequence() for
-unrounded numeric values.
+A \code{data.table} with a \code{Term} column and formatted character columns.
+With \code{factor_rows = TRUE}, it also has class \code{h_tab} and row indentation.
+For unrounded values use \code{\link[=term_value]{term_value()}} or \code{\link[=model_sequence]{model_sequence()}}.
 }
 \description{
-Format the coefficients of one model
+Use \code{tab()} for one fit when you only need coefficient rows. Estimates and
+confidence limits are displayed as coefficients (\code{b}), odds ratios (OR),
+or incidence rate ratios (IRR), according to the family and link.
+}
+\examples{
+m <- glm(am ~ wt, data = mtcars, family = binomial())
+tab(m, ci_method = "wald", columns = c("effect_ci", "p"),
+    labels = c(wt = "Weight (1,000 lb)"), omit = "(Intercept)")
+}
+\seealso{
+\code{\link[=h_tab]{h_tab()}} for a table with model headings or several fits.
 }

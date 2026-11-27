@@ -23,7 +23,9 @@ h_tab(
 )
 }
 \arguments{
-\item{...}{Fitted models, a list of fits, or an existing model_sequence().}
+\item{...}{Fitted models in reporting order, a list of fits, or one saved
+\code{\link[=model_sequence]{model_sequence()}}. When supplying a sequence, set \code{ci_method},
+\code{ci_level}, and \code{compare} when creating it, not when formatting it.}
 
 \item{ci_method}{Confidence interval method. NULL preserves the model's
 default; supported Wald intervals use the fitted model's coefficient
@@ -42,8 +44,10 @@ Use NULL for no suffix.}
 
 \item{ci_level}{Confidence level, between zero and one.}
 
-\item{compare}{Compare each model with its predecessor? Unsupported or
-unverifiable comparisons retain both models and record a reason.}
+\item{compare}{If \code{TRUE}, compare each model with its immediate predecessor.
+Supply nested fits from simpler to more complex on the same observations.
+Unsupported or unverifiable comparisons retain both fits' results and a
+reason instead of a statistic. Set \code{FALSE} to skip all comparisons.}
 
 \item{convergence_label}{Alias for conv_fail_label.}
 
@@ -92,15 +96,24 @@ factor. Comparisons use only stored pairs, including any refusal reason.}
 e.g. \code{c(Subject = "Participants")} when selecting \code{groups}.}
 }
 \value{
-An h_tab data.table with model headings followed by coefficients,
-and indent and convergence attributes for presentation.
+A \code{data.table} of class \code{h_tab}. In stacked layout, each model
+heading is followed by its coefficient rows. In wide layout, each model
+is a column and model statistics appear below the coefficients. The
+\code{indent} and \code{convergence} attributes hold presentation metadata.
 }
 \description{
-Format a sequence of regression models as a hierarchical table
+Use the default stacked layout to read down one model at a time. Use
+\code{layout = "wide"} to follow the same coefficient across models.
+Both layouts return a table, not a rendered document.
 }
 \examples{
 m <- lm(mpg ~ wt, mtcars)
 h_tab(Weight = m, Power = update(m, . ~ . + hp))
 h_tab(m, update(m, . ~ . + hp), labels = c(hp = "Horsepower"), omit = "wt")
-h_tab(Weight = m, Power = update(m, . ~ . + hp), layout = "wide")
+s <- model_sequence(Weight = m, Power = update(m, . ~ . + hp))
+h_tab(s, layout = "wide", model_stats = c("nobs", "r2", "comparison"))
+}
+\seealso{
+\code{\link[=tab]{tab()}} for coefficients alone; \code{\link[=apa_table.h_tab]{apa_table.h_tab()}} to pass an
+\code{h_tab} to papaja.
 }
