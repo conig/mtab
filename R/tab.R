@@ -26,13 +26,11 @@ tab <- function(model, ci_method = NULL, transf = NULL, transf_name = NULL,
 }
 
 format_terms <- function(terms, effect, transf, transf_name) {
+  if (!is.null(terms$reported)) terms <- terms[terms$reported, , drop = FALSE]
   custom <- !is.null(transf)
-  if (is.null(transf)) transf <- if (effect == "b") identity else exp
-  if (is.null(transf_name)) transf_name <- if (custom && effect != "b") "estimate" else effect
+  cell <- estimate_ci(terms, effect, transf, transf_name)
   out <- data.table::data.table(Term = terms$term)
-  label <- sprintf("%s [%s\\%% CI]", transf_name, format(100 * unique(terms$ci_level)))
-  out[[label]] <- sprintf("%s [%s, %s]", number(transf(terms$estimate)),
-                          number(transf(terms$conf_low)), number(transf(terms$conf_high)))
+  out[[sprintf("%s [%s\\%% CI]", cell$label, cell$level)]] <- cell$text
   if (effect != "b" || custom)
     out[[if (effect == "b") "b" else paste0("ln", effect)]] <- number(terms$estimate)
   out$SE <- number(terms$std_error)
@@ -40,6 +38,19 @@ format_terms <- function(terms, effect, transf, transf_name) {
   if (!is.na(stat)) out[[stat]] <- number(terms$statistic)
   out$p <- format_p(terms$p_value)
   out
+}
+
+# Shared estimate and interval, on the requested display scale.
+estimate_ci <- function(terms, effect, transf, transf_name) {
+  custom <- !is.null(transf)
+  if (!custom) transf <- if (effect == "b") identity else exp
+  if (is.null(transf_name)) transf_name <- if (custom && effect != "b") "estimate" else effect
+  est <- transf(terms$estimate)
+  lo <- transf(terms$conf_low)
+  hi <- transf(terms$conf_high)
+  list(label = transf_name, level = format(100 * unique(terms$ci_level)),
+       text = sprintf("%s [%s, %s]", number(est), number(lo), number(hi)),
+       estimate = est, missing_ci = is.na(lo) | is.na(hi))
 }
 
 # Presentation only: preserve the two-decimal estimates and APA p-values

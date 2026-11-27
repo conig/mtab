@@ -60,7 +60,20 @@ model_sequence <- function(..., ci_method = NULL, ci_level = 0.95, compare = TRU
     p <- as.data.frame(do.call(parameters::model_parameters, args))
     if ("Component" %in% names(p)) p <- p[p$Component == "conditional", , drop = FALSE]
     stat <- intersect(c("t", "z"), names(p))
+    # Some engines omit aliased coefficients from the parameter summary.
+    # Retain their IDs so a wide table can distinguish them from absent terms.
+    beta <- switch(models$kind[i],
+                   glmmTMB = glmmTMB::fixef(fits[[i]])$cond,
+                   lmerMod =, glmerMod = lme4::fixef(fits[[i]], add.dropped = TRUE),
+                   stats::coef(fits[[i]]))
+    dropped <- setdiff(names(beta)[is.na(beta)], p$Parameter)
+    reported <- seq_len(nrow(p))
+    if (length(dropped)) {
+      p <- p[c(reported, rep(NA_integer_, length(dropped))), , drop = FALSE]
+      p$Parameter[is.na(p$Parameter)] <- dropped
+    }
     data.frame(model_id = i, component = "conditional", term = p$Parameter,
+               reported = seq_len(nrow(p)) %in% reported,
                scale = "link", estimate = p$Coefficient, std_error = p$SE,
                conf_low = p$CI_low, conf_high = p$CI_high, ci_level = ci_level,
                statistic_type = if (length(stat)) stat[1] else NA_character_,

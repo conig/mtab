@@ -78,6 +78,10 @@ inline_change <- function(x, model = NULL, from = NULL) {
   if (is.na(cmp$statistic)) stop("Comparison statistic unavailable.", call. = FALSE)
   if (cmp$method == "delta_r2")
     return(sprintf("$\\Delta R^2$ = %s%%", number(100 * cmp$statistic)))
+  format_lrt(cmp)
+}
+
+format_lrt <- function(cmp) {
   p <- format_p(cmp$p_value)
   op <- if (startsWith(p, "<") || startsWith(p, ">")) "" else "= "
   sprintf("$\\chi^2$(%s) = %s, $p$ %s%s", cmp$df, number(cmp$statistic), op, p)

@@ -35,6 +35,21 @@ table <- h_tab(s)
 knitr::kable(as.data.frame(table))
 ```
 
+To follow one coefficient across the steps instead, use the same sequence in
+wide layout. For example, read the second-class odds ratio across the last
+three columns. The dash in the first column means class was not in that model.
+
+```{r}
+wide <- h_tab(s, layout = "wide", omit = "(Intercept)",
+              labels = c(Class2nd = "Second class"))
+knitr::kable(as.data.frame(wide))
+```
+
+An unavailable estimate is marked `Unavailable`, not a dash. N is the fitted
+sample size in each column, and each comparison is against the previous fit.
+Use separate wide tables for effects measured on different scales (e.g. ORs
+and IRRs).
+
 The OR and its interval are exponentiated. The adjacent coefficient and SE
 remain on the log-odds scale. For calculations use `s$terms`, not the rounded
 strings in the display. The APA method uses the same table and indents without

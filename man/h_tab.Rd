@@ -14,7 +14,8 @@ h_tab(
   compare = TRUE,
   convergence_label = conv_fail_label,
   labels = NULL,
-  omit = NULL
+  omit = NULL,
+  layout = c("stacked", "wide")
 )
 }
 \arguments{
@@ -47,6 +48,13 @@ labeling. Hiding a main effect does not hide its interactions. Names absent
 from a fit are ignored for both options. Neither option changes the fits,
 model headings, comparisons, or numeric results. Use
 \code{unique(s$terms$term)} on a model_sequence object to see available names.}
+
+\item{layout}{Either \code{"stacked"} (the default), or \code{"wide"} for one column
+per model. Wide tables align original coefficient names in first-appearance
+order and show estimates with CIs, followed by N, ordinary R-squared for
+lm fits and any requested comparisons. A dash denotes an absent term or
+inapplicable statistic; unavailable estimates or intervals are identified.
+Models must share an effect scale and have distinct column headings.}
 }
 \value{
 An h_tab data.table with model headings followed by coefficients,
@@ -59,4 +67,5 @@ Format a sequence of regression models as a hierarchical table
 m <- lm(mpg ~ wt, mtcars)
 h_tab(Weight = m, Power = update(m, . ~ . + hp))
 h_tab(m, update(m, . ~ . + hp), labels = c(hp = "Horsepower"), omit = "wt")
+h_tab(Weight = m, Power = update(m, . ~ . + hp), layout = "wide")
 }

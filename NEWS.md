@@ -1,5 +1,9 @@
 # mtab 0.1.0
 
+* `h_tab(layout = "wide")` puts one model in each column. Coefficients align
+  by their original names, with estimate and CI together and model statistics
+  below. The default remains `layout = "stacked"`.
+
 * `inline_term()` and `term_value()` report a coefficient from a fit or saved
   sequence; `inline_change()` reports a verified adjacent-model comparison.
   Select fits by their original symbol, explicit table label, or position.
