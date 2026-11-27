@@ -20,7 +20,9 @@ tab(
 \arguments{
 \item{model}{One supported fitted model.}
 
-\item{ci_method}{Confidence interval method passed to parameters.}
+\item{ci_method}{Confidence interval method passed to parameters for
+non-quasi fits. For quasi GLMs, NULL or "wald" gives t-based Wald
+intervals using the estimated dispersion.}
 
 \item{transf}{Optional increasing transformation of the link-scale estimate
 and interval endpoints (never the SE). Defaults to exponentiation for

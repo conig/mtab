@@ -30,7 +30,9 @@ Bare names first match saved keys without evaluating the object. If not a
 key, a variable containing a string or position can be used. Ambiguous
 names are errors; use a position instead. Optional for a single fit.}
 
-\item{ci_method}{Confidence interval method passed to parameters.}
+\item{ci_method}{Confidence interval method passed to parameters for
+non-quasi fits. For quasi GLMs, NULL or "wald" gives t-based Wald
+intervals using the estimated dispersion.}
 
 \item{ci_level}{Confidence level, between zero and one.}
 
@@ -44,8 +46,8 @@ the stored comparison; it does not request a different test.}
 \value{
 inline_term() returns an estimate and confidence interval as a
 character scalar on the default table scale. term_value() returns one
-unrounded number. inline_change() returns a change in R-squared or an
-LRT fragment with R Markdown math notation. Missing results, including
+unrounded number. inline_change() returns a change in R-squared or a
+test fragment (LRT or F) with R Markdown math notation. Missing results, including
 refused comparisons, raise an error rather than printing an empty value.
 }
 \description{

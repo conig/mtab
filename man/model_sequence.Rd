@@ -11,11 +11,16 @@ model_sequence(..., ci_method = NULL, ci_level = 0.95, compare = TRUE)
 Supports lm, glm, lmerMod, glmerMod and glmmTMB. Only conditional
 fixed effects are reported. Supported scales are Gaussian identity,
 binomial logit, Poisson log and negative-binomial log (glmmTMB).
+Base glm fits also support quasibinomial logit (OR) and quasipoisson
+log (IRR). For these, AIC and BIC are unavailable, and verified
+nested fits are compared by an F test using the larger fit's dispersion.
 Bare fit symbols are also saved as lookup keys for inline reporting,
 independently of table labels. For a supplied list, use its element
 names or one-based positions; no original object names are inferred.}
 
-\item{ci_method}{Confidence interval method passed to parameters.}
+\item{ci_method}{Confidence interval method passed to parameters for
+non-quasi fits. For quasi GLMs, NULL or "wald" gives t-based Wald
+intervals using the estimated dispersion.}
 
 \item{ci_level}{Confidence level, between zero and one.}
 
@@ -29,7 +34,8 @@ when identifiable from the fitted design), models (labels, family,
 link, sample size, named counts of observed conditional grouping levels,
 AIC, BIC, ordinary and adjusted R-squared for lm, and logical
 convergence; NA means unknown), and comparisons (model IDs, method,
-change statistic, degrees of freedom, p-value and omission reason).
+change statistic, degrees of freedom (df; plus df_residual for an F test),
+p-value and omission reason).
 Delta R-squared is a proportion. No fitted models are retained.
 }
 \description{

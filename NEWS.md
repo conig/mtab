@@ -1,5 +1,10 @@
 # mtab 0.1.0
 
+* Base R quasi-Poisson (log) and quasi-binomial (logit) fits now work in
+  tables and inline. They report IRRs or ORs with dispersion-adjusted,
+  t-based intervals. Nested comparisons report an F test with both degrees
+  of freedom; AIC and BIC are unavailable for these fits.
+
 * Wide tables distinguish factor comparisons with different reference levels,
   even when the underlying R coefficient names are identical. Recreate older
   saved sequences to capture the coding of non-treatment contrasts and

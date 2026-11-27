@@ -161,6 +161,27 @@ For example, the percentage change in **odds** (not in probability) is:
 Without a sequence, `inline_term(ticket, term = "Class2nd")` extracts from
 the current fit instead.
 
+### When the fit estimates dispersion
+
+Use the same calls for a quasi-binomial fit with a logit link. The table
+still reports odds ratios, but the standard errors reflect estimated
+dispersion and the intervals use a t distribution. Adding class now gives
+an F test, not a likelihood-ratio test:
+
+```{r}
+q_sex <- update(sex, family = quasibinomial())
+q_ticket <- update(q_sex, . ~ . + Class)
+qs <- model_sequence(q_sex, q_ticket)
+h_tab(qs, layout = "wide")
+inline_term(qs, model = q_ticket, term = "Class2nd")
+inline_change(qs, model = q_ticket, from = q_sex)
+```
+
+For count outcomes, use `glm(..., family = quasipoisson(link = "log"))` to
+report incidence rate ratios with the same inference. Neither quasi family
+has an ordinary likelihood: requesting AIC or BIC shows “Unavailable” in
+the table rather than a number.
+
 ### When a comparison is unavailable
 
 Replacing sex with class is **not** the same as adding class. Both models can

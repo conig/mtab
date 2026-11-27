@@ -30,8 +30,8 @@ the stored comparison; it does not request a different test.}
 }
 \value{
 model_value() returns an unrounded numeric scalar. R-squared and
-its change are proportions; for an LRT, comparison returns its chi-square
-statistic. inline_model() formats the value for text: R-squared as a
+its change are proportions; for an LRT or F test, comparison returns the
+test statistic. inline_model() formats the value for text: R-squared as a
 percentage, or the full comparison fragment as in inline_change().
 Unsupported or unavailable values raise an error.
 }

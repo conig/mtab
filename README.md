@@ -4,8 +4,9 @@
 # mtab
 
 Show what each model in a regression sequence adds. `tab()` formats a
-single fit; `h_tab()` stacks model headings and coefficients, with a
-change in R² or a likelihood-ratio test for comparable nested models.
+single fit; `h_tab()` stacks model headings and coefficients. Comparable
+nested models show a change in R², a likelihood-ratio test, or an F test
+for quasi-Poisson and quasi-binomial GLMs.
 
 ``` r
 # install.packages("remotes")

@@ -129,6 +129,8 @@ h_tab <- function(
           paste("Not compared:", cmp$reason)
         } else if (cmp$method == "delta_r2") {
           paste0(number(100 * cmp$statistic), "%")
+        } else if (cmp$method == "F") {
+          format_change(cmp)
         } else {
           sprintf(
             "$\\chi^2$(%s) = %s, $p$ = %s",
@@ -141,6 +143,8 @@ h_tab <- function(
       if (m$kind == "lm") {
         header$R2 <- paste0(number(100 * m$r_squared), "%")
         header[["$\\triangle R^2$"]] <- comparison
+      } else if (is_quasi_glm(m$kind, m$family)) {
+        header[["F test"]] <- comparison
       } else {
         header[["Likelihood Ratio Test"]] <- comparison
       }

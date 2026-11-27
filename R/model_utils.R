@@ -6,9 +6,13 @@ model_kind <- function(x) {
 }
 
 normalize_models <- function(models) {
-  if (!length(models)) stop("Supply at least one fitted model.", call. = FALSE)
+  if (!length(models)) {
+    stop("Supply at least one fitted model.", call. = FALSE)
+  }
   labels <- names(models)
-  if (is.null(labels)) labels <- rep("", length(models))
+  if (is.null(labels)) {
+    labels <- rep("", length(models))
+  }
   labels[labels == ""] <- paste("Model", which(labels == ""))
   bad <- which(is.na(vapply(models, model_kind, character(1))))
   if (length(bad)) {
@@ -18,17 +22,40 @@ normalize_models <- function(models) {
 }
 
 convergence <- function(model, kind) {
-  if (kind == "lm") return(NA)
-  if (kind == "glm") return(isTRUE(model$converged))
-  value <- tryCatch(suppressMessages(suppressWarnings(
-    performance::check_convergence(model)
-  )), error = function(e) NA)
+  if (kind == "lm") {
+    return(NA)
+  }
+  if (kind == "glm") {
+    return(isTRUE(model$converged))
+  }
+  value <- tryCatch(
+    suppressMessages(suppressWarnings(
+      performance::check_convergence(model)
+    )),
+    error = function(e) NA
+  )
   if (is.logical(value) && length(value) == 1L) as.logical(value) else NA
 }
 
-effect_label <- function(family, link) {
-  if (family == "binomial" && link == "logit") return("OR")
-  if (family %in% c("poisson", "nbinom1", "nbinom2") && link == "log") return("IRR")
-  if (family == "gaussian" && link == "identity") return("b")
+is_quasi_glm <- function(kind, family) {
+  kind == "glm" & family %in% c("quasibinomial", "quasipoisson")
+}
+
+effect_label <- function(family, link, kind) {
+  if (is_quasi_glm(kind, family)) {
+    if (family == "quasibinomial" && link == "logit") {
+      return("OR")
+    }
+    if (family == "quasipoisson" && link == "log") return("IRR")
+  }
+  if (family == "binomial" && link == "logit") {
+    return("OR")
+  }
+  if (family %in% c("poisson", "nbinom1", "nbinom2") && link == "log") {
+    return("IRR")
+  }
+  if (family == "gaussian" && link == "identity") {
+    return("b")
+  }
   stop("Unsupported family/link: ", family, "/", link, call. = FALSE)
 }
