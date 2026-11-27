@@ -2,3 +2,5 @@
 ^\.Rproj\.user$
 ^LICENSE\.md$
 ^README\.Rmd$
+^mtab\.Rcheck$
+^\.(agents|aws|codex)$

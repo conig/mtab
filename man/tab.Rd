@@ -2,21 +2,37 @@
 % Please edit documentation in R/tab.R
 \name{tab}
 \alias{tab}
-\title{Assemble model info into data.frame}
+\title{Format the coefficients of one model}
 \usage{
-tab(model, ci_method = NULL, transf = NULL, transf_name = NULL, replace = NULL)
+tab(
+  model,
+  ci_method = NULL,
+  transf = NULL,
+  transf_name = NULL,
+  replace = NULL,
+  ci_level = 0.95
+)
 }
 \arguments{
-\item{model}{model to tabulate}
+\item{model}{One supported fitted model.}
 
-\item{ci_method}{passed to parameters}
+\item{ci_method}{Confidence interval method passed to parameters.}
 
-\item{transf}{function to transform coefficients (not SE)}
+\item{transf}{Optional increasing transformation of the link-scale estimate
+and interval endpoints (never the SE). Defaults to exponentiation for
+ORs and IRRs and identity otherwise.}
 
-\item{transf_name}{name for transformed coefficient}
+\item{transf_name}{Display label for the transformed estimate.}
 
-\item{replace}{named vector, names replaced with contents}
+\item{replace}{Optional named vector of regular-expression replacements for
+displayed term labels.}
+
+\item{ci_level}{Confidence level, between zero and one.}
+}
+\value{
+A data.table of formatted coefficients. Use model_sequence() for
+unrounded numeric values.
 }
 \description{
-Assemble model info into data.frame
+Format the coefficients of one model
 }

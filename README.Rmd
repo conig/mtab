@@ -1,63 +1,32 @@
 ---
 output: github_document
-always_allow_html: true
 ---
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-```{r, include = FALSE}
-knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>",
-  fig.path = "man/figures/README-",
-  out.width = "100%"
-)
-```
-
 # mtab
 
-<!-- badges: start -->
-<!-- badges: end -->
+Show what each model in a regression sequence adds. `tab()` formats a single
+fit; `h_tab()` stacks model headings and coefficients, with a change in R²
+or a likelihood-ratio test for comparable nested models.
 
-The goal of mtab is to help create data structures from regression models which can be used to create publication ready tables.
-
-## Installation
-
-You can install the development version of mtab from [GitHub](https://github.com/) with:
-
-``` r
-# install.packages("devtools")
-devtools::install_github("conig/mtab")
+```r
+# install.packages("remotes")
+remotes::install_github("conig/mtab")
 ```
-
-## Example
-
-This is a basic example which shows you how to create a hierarchical regression table using {mtab}:
 
 ```{r}
 library(mtab)
-
-Titantic <- data.frame(datasets::Titanic) |> 
-  tidyr::pivot_wider(values_from = "Freq", names_from = "Survived")
-
-Titantic
-
-m1 <- glm(cbind(Yes, No) ~ Sex, data = Titantic, family = "binomial")
-m2 <- glm(cbind(Yes, No) ~ Sex + Class, data = Titantic, family = "binomial")
-m3 <- glm(cbind(Yes, No) ~ Sex * Class, data = Titantic, family = "binomial")
-m4 <- glm(cbind(Yes, No) ~ Sex * Class + Age, data = Titantic, family = "binomial")
-tabby <- h_tab(m1, m2, m3, m4)
+weight <- lm(mpg ~ wt, mtcars)
+power <- update(weight, . ~ . + hp)
+s <- model_sequence(Weight = weight, `Add horsepower` = power)
+knitr::kable(h_tab(s), escape = FALSE)
 ```
 
-```{r echo = FALSE}
-tabby$Term[attr(tabby, "indent")[[1]]] <- paste0("&nbsp; &nbsp;", tabby$Term[attr(tabby, "indent")[[1]]])
-tabby$Term[!attr(tabby, "indent")[[1]]] <- paste0("**", tabby$Term[!attr(tabby, "indent")[[1]]], "**")
-```
+Existing calls such as `h_tab(weight, power)` still return a display table.
+Use `s$terms`, `s$models`, and `s$comparisons` for unrounded results.
+With papaja installed, `papaja::apa_table(h_tab(s))` uses the table's
+indentation automatically.
 
-Tables can be formatted with a range of functions including kable() or papaja::apa_table
-
-```{r}
-tabby |> 
-   knitr::kable(escape = FALSE)
-```
-
+See [What did the next model add?](vignettes/model-sequences.Rmd) for a
+worked Titanic example, including a comparison mtab declines to report.

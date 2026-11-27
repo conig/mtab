@@ -4,7 +4,7 @@
 \alias{apa_table.h_tab}
 \title{apa_table.h_tab}
 \usage{
-apa_table.h_tab(
+\method{apa_table}{h_tab}(
   x,
   caption = NULL,
   note = NULL,

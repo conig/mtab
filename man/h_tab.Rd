@@ -2,27 +2,48 @@
 % Please edit documentation in R/h_tab.R
 \name{h_tab}
 \alias{h_tab}
-\title{h_tab}
+\title{Format a sequence of regression models as a hierarchical table}
 \usage{
 h_tab(
   ...,
   ci_method = NULL,
   transf = NULL,
   transf_name = NULL,
-  conv_fail_label = "(no convergence)"
+  conv_fail_label = "(DNC)",
+  ci_level = 0.95,
+  compare = TRUE,
+  convergence_label = conv_fail_label
 )
 }
 \arguments{
-\item{...}{a list of models, otherwise named models}
+\item{...}{Fitted models, a list of fits, or an existing model_sequence().}
 
-\item{ci_method}{what method should be used to derive confidence intervals?}
+\item{ci_method}{Confidence interval method passed to parameters.}
 
-\item{transf}{function to transform coef and 95\% CI}
+\item{transf}{Optional increasing transformation of the link-scale estimate
+and interval endpoints (never the SE). Defaults to exponentiation for
+ORs and IRRs and identity otherwise.}
 
-\item{transf_name}{what should the transformed column be called?}
+\item{transf_name}{Display label for the transformed estimate.}
 
-\item{conv_fail_label}{String. If not NULL, will add the specifed string following model names when models fail to converge}
+\item{conv_fail_label}{Suffix for model labels when convergence failed.
+Use NULL for no suffix.}
+
+\item{ci_level}{Confidence level, between zero and one.}
+
+\item{compare}{Compare each model with its predecessor? Unsupported or
+unverifiable comparisons retain both models and record a reason.}
+
+\item{convergence_label}{Alias for conv_fail_label.}
+}
+\value{
+An h_tab data.table with model headings followed by coefficients,
+and indent and convergence attributes for presentation.
 }
 \description{
-h_tab
+Format a sequence of regression models as a hierarchical table
+}
+\examples{
+m <- lm(mpg ~ wt, mtcars)
+h_tab(Weight = m, Power = update(m, . ~ . + hp))
 }

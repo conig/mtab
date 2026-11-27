@@ -1,0 +1,91 @@
+empty_comparisons <- function() {
+  data.frame(from = integer(), to = integer(), method = character(),
+             statistic = numeric(), df = numeric(), p_value = numeric(),
+             reason = character())
+}
+
+# Restrict comparisons to changes in conditional fixed effects. Refuse to
+# infer nesting from formula labels, the number of coefficients, or nobs alone.
+comparison_issue <- function(a, b, info) {
+  if (length(unique(info$kind)) != 1L || length(unique(info$family)) != 1L ||
+      length(unique(info$link)) != 1L) return("different model types or families/links")
+  if (any(info$converged %in% FALSE)) return("fit did not converge")
+  kind <- info$kind[1]
+  if (kind != "lm" && anyNA(info$converged)) return("convergence could not be verified")
+  # Without the saved frame, model.frame() may re-evaluate the original call
+  # against data that changed after fitting.
+  if (kind %in% c("lm", "glm") && (is.null(a$model) || is.null(b$model)))
+    return("original model frame unavailable")
+  fa <- stats::model.frame(a)
+  fb <- stats::model.frame(b)
+  if (!identical(row.names(fa), row.names(fb)) ||
+      !identical(stats::model.response(fa), stats::model.response(fb)))
+    return("different observations or responses")
+  if (!identical(stats::model.weights(fa), stats::model.weights(fb)) ||
+      !identical(stats::model.offset(fa), stats::model.offset(fb)))
+    return("different weights or offsets")
+
+  if (kind %in% c("lmerMod", "glmerMod")) {
+    if (lme4::isREML(a) || lme4::isREML(b)) return("refit both models with ML")
+    if (!identical(lme4::getME(a, "devcomp")$dims["nAGQ"],
+                   lme4::getME(b, "devcomp")$dims["nAGQ"]))
+      return("different likelihood approximations")
+    if (!identical(lme4::getME(a, c("Zt", "Lind", "cnms")),
+                   lme4::getME(b, c("Zt", "Lind", "cnms"))))
+      return("different random effects")
+  }
+  if (kind == "glmmTMB") {
+    standard <- function(m) {
+      !isTRUE(m$modelInfo$REML) && is.null(m$modelInfo$map) &&
+        is.null(m$modelInfo$priors) &&
+        identical(stats::formula(m, component = "zi")[[2]], 0) &&
+        identical(stats::formula(m, component = "disp")[[2]], 1)
+    }
+    if (!standard(a) || !standard(b)) return("requires standard conditional ML fits")
+    if (!identical(a$modelInfo$reStruc, b$modelInfo$reStruc) ||
+        !identical(glmmTMB::getME(a, "Z"), glmmTMB::getME(b, "Z")))
+      return("different random effects")
+  }
+  if (kind == "lm" && !identical(attr(stats::terms(a), "intercept"),
+                                 attr(stats::terms(b), "intercept")))
+    return("different R-squared baselines")
+
+  x <- stats::model.matrix(a)
+  y <- stats::model.matrix(b)
+  ry <- qr(y)$rank
+  if (qr(x)$rank >= ry || qr(cbind(y, x))$rank != ry)
+    return("not nested in increasing order")
+  NULL
+}
+
+compare_pair <- function(a, b, info) {
+  linear <- all(info$kind == "lm")
+  row <- data.frame(from = info$model_id[1], to = info$model_id[2],
+                    method = if (linear) "delta_r2" else "LRT",
+                    statistic = NA_real_, df = NA_real_, p_value = NA_real_,
+                    reason = NA_character_)
+  tryCatch({
+    issue <- comparison_issue(a, b, info)
+    if (!is.null(issue)) {
+      row$reason <- issue
+    } else if (linear) {
+      row$statistic <- diff(info$r_squared)
+    } else {
+      # Difference in maximised log likelihoods, not a row-number lookup in
+      # a model-class-specific ANOVA print table.
+      la <- stats::logLik(a)
+      lb <- stats::logLik(b)
+      df <- attr(lb, "df") - attr(la, "df")
+      lr <- 2 * as.numeric(lb - la)
+      if (!is.finite(lr) || lr < 0 || !is.finite(df) || df <= 0)
+        stop("invalid likelihood difference")
+      row$statistic <- lr
+      row$df <- df
+      row$p_value <- stats::pchisq(lr, df, lower.tail = FALSE)
+    }
+    row
+  }, error = function(e) {
+    row$reason <- paste("cannot verify comparison:", conditionMessage(e))
+    row
+  })
+}

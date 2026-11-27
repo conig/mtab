@@ -1,0 +1,62 @@
+---
+title: "What did the next model add?"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{What did the next model add?}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+The Titanic counts let us ask whether passenger class adds information about
+survival after accounting for sex. Start with the same observed groups for
+every model; retain the counts rather than treating groups as individuals.
+
+```{r}
+library(mtab)
+counts <- as.data.frame(datasets::Titanic)
+passengers <- reshape(counts, direction = "wide", timevar = "Survived",
+                      idvar = c("Class", "Sex", "Age"))
+sex <- glm(cbind(Freq.Yes, Freq.No) ~ Sex, passengers, family = binomial())
+ticket <- update(sex, . ~ . + Class)
+interaction <- update(ticket, . ~ Sex * Class)
+age <- update(interaction, . ~ . + Age)
+s <- model_sequence(Sex = sex, `Add class` = ticket,
+                    `Add interaction` = interaction, `Add age` = age)
+s$comparisons
+```
+
+Adding class introduces three coefficients. The first likelihood-ratio test
+compares the sex-only fit to the sex-plus-class fit: the deviance falls by
+about 106 on three degrees of freedom. Each later test compares to the
+immediately preceding model, not the baseline.
+
+```{r}
+table <- h_tab(s)
+knitr::kable(as.data.frame(table))
+```
+
+The OR and its interval are exponentiated. The adjacent coefficient and SE
+remain on the log-odds scale. For calculations use `s$terms`, not the rounded
+strings in the display. The APA method uses the same table and indents without
+editing its cells:
+
+```{r, results='asis', eval=requireNamespace("papaja", quietly = TRUE)}
+papaja::apa_table(table, caption = "Models of Titanic survival", row.names = FALSE)
+```
+
+Replacing sex with class is **not** the same as adding class. Both models can
+appear in a table, but mtab does not print an LRT for this pair:
+
+```{r}
+class_only <- update(sex, . ~ Class)
+model_sequence(sex, class_only)$comparisons
+```
+
+Use `compare = FALSE` to display models without requesting any comparisons.
+For ordinary linear regression mtab reports ordinary R-squared and its change;
+adjusted R-squared is available in `s$models` for linear models. Mixed-model
+comparisons support added conditional fixed effects with an unchanged random
+structure and ML fits (not REML). For glmmTMB, only conditional fixed effects are displayed; fits with
+zero-inflation or nonstandard dispersion formulas are not compared. A refused comparison
+is not a claim that no statistical test exists; it is a limit of what mtab
+can verify from the fitted models.

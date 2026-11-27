@@ -1,0 +1,15 @@
+# mtab 0.1.0
+
+* `tab()` and `h_tab()` still return formatted data tables. For calculations,
+  `model_sequence()` returns numeric terms, model summaries and comparisons;
+  pass that result to `h_tab()` to format it without refitting or re-extracting.
+* The linear-model R2 and change columns now use **ordinary** R-squared.
+  Earlier versions labeled adjusted R-squared as R2. Both measures are
+  available by name in the numeric result.
+* Unverified or unsupported adjacent-model comparisons show a reason instead
+  of a test. In particular, fit mixed models with ML rather than REML for
+  fixed-effect comparisons. Use `compare = FALSE` for display only.
+* Single fits, named fits and lists are accepted by `h_tab()`. The
+  `convergence_label` alias and the existing `conv_fail_label` both work.
+* papaja is now optional for plain tables, as are the fitting engines for
+  model types you do not use. Install papaja for `papaja::apa_table()`.

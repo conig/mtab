@@ -13,6 +13,7 @@ test_that("tab_model() and h_tab() work for glmerMod objects", {
   expect_no_error(mtab::h_tab(g1_bin, g2_bin))
 
   ## ── Poisson ───────────────────────────────────────────────────────────────
+  skip_if_not_installed("glmmTMB")
   data(Salamanders, package = "glmmTMB")
   g1_pois <- glmer(count ~ mined + (1 | site),
                    data = Salamanders, family = poisson)

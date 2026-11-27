@@ -1,25 +1,28 @@
 Package: mtab
-Title: Creates tables for commonly used models
-Version: 0.0.3
+Title: Hierarchical Regression Tables and Model Comparisons
+Version: 0.1.0
 Authors@R: 
     person("James", "Conigrave", , "james.conigrave@gmail.com", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0002-8816-6229"))
-Description: Takes commonly used models as inputs and outputs data.frames which can easily be turned into publication ready tables.
+Description: Extracts unrounded coefficients, fit statistics and comparisons for sequences
+    of regression models. Formats the results as publication-ready hierarchical
+    tables, with optional APA rendering.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.2
 Imports: 
     data.table,
-    glue,
-    insight,
-    methods,
-    glmmTMB,
-    papaja,
+    stats,
     parameters,
     performance
+VignetteBuilder: knitr
 Suggests: 
+    glmmTMB,
+    papaja,
+    knitr,
+    rmarkdown,
     lme4,
     MASS,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.1

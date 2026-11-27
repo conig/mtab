@@ -1,19 +1,37 @@
-silent_check_convergence <- function(m) {
-  # Suppress warnings, messages, and any printed output from upstream
-  conv <- NULL
-  tmp <- utils::capture.output({
-    conv <- try(
-      suppressWarnings(
-        suppressMessages(
-          performance::check_convergence(m)
-        )
-      ),
-      silent = TRUE
-    )
-  })
-
-  if (is.null(conv)) {
-    return(NA)
+model_kind <- function(x) {
+  for (kind in c("glmmTMB", "glmerMod", "lmerMod", "glm", "lm")) {
+    if (inherits(x, kind) && !inherits(x, "mlm")) return(kind)
   }
-  conv
+  NA_character_
+}
+
+normalize_models <- function(models) {
+  if (length(models) == 1L && identical(class(models[[1L]]), "list")) {
+    models <- models[[1L]]
+  }
+  if (!length(models)) stop("Supply at least one fitted model.", call. = FALSE)
+  labels <- names(models)
+  if (is.null(labels)) labels <- rep("", length(models))
+  labels[labels == ""] <- paste("Model", which(labels == ""))
+  bad <- which(is.na(vapply(models, model_kind, character(1))))
+  if (length(bad)) {
+    stop("Not a supported fitted model: ", labels[bad[1]], call. = FALSE)
+  }
+  stats::setNames(models, labels)
+}
+
+convergence <- function(model, kind) {
+  if (kind == "lm") return(NA)
+  if (kind == "glm") return(isTRUE(model$converged))
+  value <- tryCatch(suppressMessages(suppressWarnings(
+    performance::check_convergence(model)
+  )), error = function(e) NA)
+  if (is.logical(value) && length(value) == 1L) as.logical(value) else NA
+}
+
+effect_label <- function(family, link) {
+  if (family == "binomial" && link == "logit") return("OR")
+  if (family %in% c("poisson", "nbinom1", "nbinom2") && link == "log") return("IRR")
+  if (family == "gaussian" && link == "identity") return("b")
+  stop("Unsupported family/link: ", family, "/", link, call. = FALSE)
 }
