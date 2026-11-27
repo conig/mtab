@@ -44,6 +44,21 @@ editing its cells:
 papaja::apa_table(table, caption = "Models of Titanic survival", row.names = FALSE)
 ```
 
+To report selected coefficients, give `h_tab()` their **original** names.
+For example, hide the intercept and the main effect of sex but retain the
+sex-by-class interactions. Give an interaction its own label using its full
+coefficient name:
+
+```{r}
+display <- h_tab(s, omit = c("(Intercept)", "SexFemale"),
+                 labels = c(Class2nd = "Second class",
+                            "SexFemale:Class2nd" = "Female by second class"))
+```
+
+The sex-only model still has a heading even though both its coefficient rows
+are hidden. The tests still compare the full models. Mention omitted covariates
+in the table note; readers cannot infer them from the displayed rows.
+
 Replacing sex with class is **not** the same as adding class. Both models can
 appear in a table, but mtab does not print an LRT for this pair:
 

@@ -6,15 +6,34 @@
 #' @param conv_fail_label Suffix for model labels when convergence failed.
 #'   Use NULL for no suffix.
 #' @param convergence_label Alias for conv_fail_label.
+#' @param labels Named character vector mapping original coefficient names to
+#'   display labels. Matches are exact, not regular expressions. Give the full
+#'   name for factor levels and interactions (e.g. `c("wt:hp" = "Weight by power")`).
+#' @param omit Character vector of original coefficient names to hide before
+#'   labeling. Hiding a main effect does not hide its interactions. Names absent
+#'   from a fit are ignored for both options. Neither option changes the fits,
+#'   model headings, comparisons, or numeric results. Use
+#'   `unique(s$terms$term)` on a model_sequence object to see available names.
 #' @return An h_tab data.table with model headings followed by coefficients,
 #'   and indent and convergence attributes for presentation.
 #' @examples
 #' m <- lm(mpg ~ wt, mtcars)
 #' h_tab(Weight = m, Power = update(m, . ~ . + hp))
+#' h_tab(m, update(m, . ~ . + hp), labels = c(hp = "Horsepower"), omit = "wt")
 #' @export
 h_tab <- function(..., ci_method = NULL, transf = NULL, transf_name = NULL,
                   conv_fail_label = "(DNC)", ci_level = 0.95, compare = TRUE,
-                  convergence_label = conv_fail_label) {
+                  convergence_label = conv_fail_label, labels = NULL, omit = NULL) {
+  if (!is.null(labels) &&
+      (!is.character(labels) || !is.null(dim(labels)) || anyNA(labels) ||
+       (length(labels) && is.null(names(labels))) || anyNA(names(labels)) ||
+       any(!nzchar(names(labels))) || anyDuplicated(names(labels)))) {
+    stop("labels must be a character vector with unique, non-empty coefficient names and no NAs.")
+  }
+  if (!is.null(omit) &&
+      (!is.character(omit) || !is.null(dim(omit)) || anyNA(omit) || any(!nzchar(omit)))) {
+    stop("omit must be a character vector of non-empty coefficient names.")
+  }
   dots <- list(...)
   if (length(dots) == 1L && inherits(dots[[1]], "model_sequence")) {
     if (!missing(ci_method) || !missing(ci_level) || !missing(compare))
@@ -50,6 +69,12 @@ h_tab <- function(..., ci_method = NULL, transf = NULL, transf_name = NULL,
       header[["$\\triangle R^2$"]] <- comparison
     } else {
       header[["Likelihood Ratio Test"]] <- comparison
+    }
+    if (length(omit)) block <- block[!terms$term %in% omit, ]
+    if (length(labels)) {
+      idx <- match(block$Term, names(labels))
+      hits <- !is.na(idx)
+      block$Term[hits] <- unname(labels[idx[hits]])
     }
     data.table::rbindlist(list(header, block), use.names = TRUE, fill = TRUE)
   })

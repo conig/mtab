@@ -1,5 +1,8 @@
 # mtab 0.1.0
 
+* `h_tab(labels = ..., omit = ...)` can relabel coefficients and hide adjustment
+  terms in the displayed table. Model comparisons and APA indentation are
+  retained even when a model has no visible coefficients.
 * `tab()` and `h_tab()` still return formatted data tables. For calculations,
   `model_sequence()` returns numeric terms, model summaries and comparisons;
   pass that result to `h_tab()` to format it without refitting or re-extracting.

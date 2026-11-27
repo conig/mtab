@@ -12,7 +12,9 @@ h_tab(
   conv_fail_label = "(DNC)",
   ci_level = 0.95,
   compare = TRUE,
-  convergence_label = conv_fail_label
+  convergence_label = conv_fail_label,
+  labels = NULL,
+  omit = NULL
 )
 }
 \arguments{
@@ -35,6 +37,16 @@ Use NULL for no suffix.}
 unverifiable comparisons retain both models and record a reason.}
 
 \item{convergence_label}{Alias for conv_fail_label.}
+
+\item{labels}{Named character vector mapping original coefficient names to
+display labels. Matches are exact, not regular expressions. Give the full
+name for factor levels and interactions (e.g. \code{c("wt:hp" = "Weight by power")}).}
+
+\item{omit}{Character vector of original coefficient names to hide before
+labeling. Hiding a main effect does not hide its interactions. Names absent
+from a fit are ignored for both options. Neither option changes the fits,
+model headings, comparisons, or numeric results. Use
+\code{unique(s$terms$term)} on a model_sequence object to see available names.}
 }
 \value{
 An h_tab data.table with model headings followed by coefficients,
@@ -46,4 +58,5 @@ Format a sequence of regression models as a hierarchical table
 \examples{
 m <- lm(mpg ~ wt, mtcars)
 h_tab(Weight = m, Power = update(m, . ~ . + hp))
+h_tab(m, update(m, . ~ . + hp), labels = c(hp = "Horsepower"), omit = "wt")
 }
