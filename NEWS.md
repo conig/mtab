@@ -1,5 +1,10 @@
 # mtab 0.1.0
 
+* Wide tables distinguish factor comparisons with different reference levels,
+  even when the underlying R coefficient names are identical. Recreate older
+  saved sequences to capture the coding of non-treatment contrasts and
+  factor interactions for alignment.
+
 * Select and order model-level summaries with `h_tab(model_stats = ...)`,
   including per-fit observation and grouping-factor counts. Use `model_value()`
   for unrounded numbers and `inline_model()` for manuscript-ready values.

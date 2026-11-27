@@ -23,8 +23,13 @@
 #' @param group_labels Named character vector relabeling grouping factors,
 #'   e.g. `c(Subject = "Participants")` when selecting `groups`.
 #' @param layout Either `"stacked"` (the default), or `"wide"` for one column
-#'   per model. Wide tables align original coefficient names in first-appearance
-#'   order and show estimates with CIs, followed by N, ordinary R-squared for
+#'   per model. Rows retain first-appearance order. Verified factor main
+#'   effects align by factor, level and reference, not coefficient spelling.
+#'   Other factor contrasts and interactions with the same coefficient name
+#'   align only when their stored coding agrees. Unknown coding is kept
+#'   model-specific; intercepts and ordinary numeric terms align by name.
+#'   Use original coefficient names for labels and omission. Wide tables
+#'   show estimates with CIs, followed by N, ordinary R-squared for
 #'   lm fits and any requested comparisons. A dash denotes an absent term or
 #'   inapplicable statistic; unavailable estimates or intervals are identified.
 #'   Models must share an effect scale and have distinct column headings.
@@ -36,48 +41,86 @@
 #' h_tab(m, update(m, . ~ . + hp), labels = c(hp = "Horsepower"), omit = "wt")
 #' h_tab(Weight = m, Power = update(m, . ~ . + hp), layout = "wide")
 #' @export
-h_tab <- function(..., ci_method = NULL, transf = NULL, transf_name = NULL,
-                  conv_fail_label = "(DNC)", ci_level = 0.95, compare = TRUE,
-                  convergence_label = conv_fail_label, labels = NULL, omit = NULL,
-                  layout = c("stacked", "wide"), columns = NULL, factor_rows = FALSE,
-                  model_stats = NULL, group_labels = NULL) {
+h_tab <- function(
+  ...,
+  ci_method = NULL,
+  transf = NULL,
+  transf_name = NULL,
+  conv_fail_label = "(DNC)",
+  ci_level = 0.95,
+  compare = TRUE,
+  convergence_label = conv_fail_label,
+  labels = NULL,
+  omit = NULL,
+  layout = c("stacked", "wide"),
+  columns = NULL,
+  factor_rows = FALSE,
+  model_stats = NULL,
+  group_labels = NULL
+) {
   layout <- match.arg(layout)
   validate_display(labels, omit, factor_rows, columns)
-  if (layout == "wide" && (!is.null(columns) || factor_rows))
-    stop("columns and factor_rows apply to stacked tables, not wide layout.", call. = FALSE)
+  if (layout == "wide" && (!is.null(columns) || factor_rows)) {
+    stop(
+      "columns and factor_rows apply to stacked tables, not wide layout.",
+      call. = FALSE
+    )
+  }
   dots <- list(...)
   if (length(dots) == 1L && inherits(dots[[1]], "model_sequence")) {
-    if (!missing(ci_method) || !missing(ci_level) || !missing(compare))
-      stop("Set extraction and comparison options when creating model_sequence().")
+    if (!missing(ci_method) || !missing(ci_level) || !missing(compare)) {
+      stop(
+        "Set extraction and comparison options when creating model_sequence()."
+      )
+    }
     x <- dots[[1]]
   } else {
-    x <- model_sequence(..., ci_method = ci_method, ci_level = ci_level, compare = compare)
+    x <- model_sequence(
+      ...,
+      ci_method = ci_method,
+      ci_level = ci_level,
+      compare = compare
+    )
   }
   headings <- x$models$label
   failed <- which(!x$models$converged)
-  if (length(failed) && !is.null(convergence_label))
+  if (length(failed) && !is.null(convergence_label)) {
     headings[failed] <- paste0(headings[failed], convergence_label)
+  }
   custom_stats <- !is.null(model_stats)
-  if (layout == "wide" && !custom_stats)
+  if (layout == "wide" && !custom_stats) {
     model_stats <- c("nobs", if (any(x$models$kind == "lm")) "r2", "comparison")
-  if (is.null(model_stats) && !is.null(group_labels))
+  }
+  if (is.null(model_stats) && !is.null(group_labels)) {
     stop("Select 'groups' in model_stats to use group_labels.", call. = FALSE)
-  cells <- if (!is.null(model_stats)) stat_cells(x, model_stats, group_labels, !custom_stats)
-  if (layout == "wide")
+  }
+  cells <- if (!is.null(model_stats)) {
+    stat_cells(x, model_stats, group_labels, !custom_stats)
+  }
+  if (layout == "wide") {
     return(wide_table(x, headings, labels, omit, transf, transf_name, cells))
+  }
 
   blocks <- lapply(seq_len(nrow(x$models)), function(i) {
     m <- x$models[i, ]
     terms <- x$terms[x$terms$model_id == i, , drop = FALSE]
     block <- format_terms(terms, m$effect, transf, transf_name, columns)
     header <- block[1L, ]
-    for (col in names(header)) header[[col]] <- ""
+    for (col in names(header)) {
+      header[[col]] <- ""
+    }
     header$Term <- headings[i]
 
     if (custom_stats) {
-      if (any(names(cells) %in% names(header)))
-        stop("Model statistic labels must differ from coefficient columns.", call. = FALSE)
-      for (title in names(cells)) header[[title]] <- cells[[title]][i]
+      if (any(names(cells) %in% names(header))) {
+        stop(
+          "Model statistic labels must differ from coefficient columns.",
+          call. = FALSE
+        )
+      }
+      for (title in names(cells)) {
+        header[[title]] <- cells[[title]][i]
+      }
     } else {
       cmp <- x$comparisons[x$comparisons$to == i, , drop = FALSE]
       comparison <- " "
@@ -87,8 +130,12 @@ h_tab <- function(..., ci_method = NULL, transf = NULL, transf_name = NULL,
         } else if (cmp$method == "delta_r2") {
           paste0(number(100 * cmp$statistic), "%")
         } else {
-          sprintf("$\\chi^2$(%s) = %s, $p$ = %s", cmp$df,
-                  number(cmp$statistic), format_p(cmp$p_value))
+          sprintf(
+            "$\\chi^2$(%s) = %s, $p$ = %s",
+            cmp$df,
+            number(cmp$statistic),
+            format_p(cmp$p_value)
+          )
         }
       }
       if (m$kind == "lm") {
@@ -99,10 +146,20 @@ h_tab <- function(..., ci_method = NULL, transf = NULL, transf_name = NULL,
       }
     }
     display <- present_terms(block, terms, labels, omit, factor_rows)
-    list(table = data.table::rbindlist(list(header, display$table), use.names = TRUE, fill = TRUE),
-         depth = c(0L, display$depth + 1L))
+    list(
+      table = data.table::rbindlist(
+        list(header, display$table),
+        use.names = TRUE,
+        fill = TRUE
+      ),
+      depth = c(0L, display$depth + 1L)
+    )
   })
-  out <- data.table::rbindlist(lapply(blocks, `[[`, "table"), use.names = TRUE, fill = TRUE)
+  out <- data.table::rbindlist(
+    lapply(blocks, `[[`, "table"),
+    use.names = TRUE,
+    fill = TRUE
+  )
   if (!is.null(columns)) {
     # A semantic key can have several printed headings (e.g. t and z).
     # Keep those together, ahead of model statistics, even for mixed fits.
@@ -111,8 +168,12 @@ h_tab <- function(..., ci_method = NULL, transf = NULL, transf_name = NULL,
     })
     data.table::setcolorder(out, c("Term", unlist(selected, use.names = FALSE)))
   }
-  if (custom_stats && length(cells))
-    data.table::setcolorder(out, c(setdiff(names(out), names(cells)), names(cells)))
+  if (custom_stats && length(cells)) {
+    data.table::setcolorder(
+      out,
+      c(setdiff(names(out), names(cells)), names(cells))
+    )
+  }
   out[is.na(out)] <- " "
   attr(out, "indent") <- indent_masks(unlist(lapply(blocks, `[[`, "depth")))
   conv <- x$models$converged
@@ -124,25 +185,54 @@ h_tab <- function(..., ci_method = NULL, transf = NULL, transf_name = NULL,
 display_labels <- function(terms, labels) {
   idx <- match(terms, names(labels))
   hits <- !is.na(idx)
-  if (any(hits)) terms[hits] <- unname(labels[idx[hits]])
+  if (any(hits)) {
+    terms[hits] <- unname(labels[idx[hits]])
+  }
   terms
 }
 
 validate_display <- function(labels, omit, factor_rows, columns) {
-  if (!is.null(labels) &&
-      (!is.character(labels) || !is.null(dim(labels)) || anyNA(labels) ||
-       (length(labels) && is.null(names(labels))) || anyNA(names(labels)) ||
-       any(!nzchar(names(labels))) || anyDuplicated(names(labels)))) {
-    stop("labels must be a character vector with unique, non-empty coefficient names and no NAs.")
+  if (
+    !is.null(labels) &&
+      (!is.character(labels) ||
+        !is.null(dim(labels)) ||
+        anyNA(labels) ||
+        (length(labels) && is.null(names(labels))) ||
+        anyNA(names(labels)) ||
+        any(!nzchar(names(labels))) ||
+        anyDuplicated(names(labels)))
+  ) {
+    stop(
+      "labels must be a character vector with unique, non-empty coefficient names and no NAs."
+    )
   }
-  if (!is.null(omit) &&
-      (!is.character(omit) || !is.null(dim(omit)) || anyNA(omit) || any(!nzchar(omit)))) {
+  if (
+    !is.null(omit) &&
+      (!is.character(omit) ||
+        !is.null(dim(omit)) ||
+        anyNA(omit) ||
+        any(!nzchar(omit)))
+  ) {
     stop("omit must be a character vector of non-empty coefficient names.")
   }
-  if (!is.logical(factor_rows) || length(factor_rows) != 1L || is.na(factor_rows))
+  if (
+    !is.logical(factor_rows) || length(factor_rows) != 1L || is.na(factor_rows)
+  ) {
     stop("factor_rows must be TRUE or FALSE.", call. = FALSE)
+  }
   allowed <- c("effect_ci", "estimate", "se", "statistic", "p")
-  if (!is.null(columns) && (!is.character(columns) || !is.null(dim(columns)) || !length(columns) ||
-      anyDuplicated(columns) || !all(columns %in% allowed)))
-    stop("columns must contain distinct keys from: ", paste(allowed, collapse = ", "), call. = FALSE)
+  if (
+    !is.null(columns) &&
+      (!is.character(columns) ||
+        !is.null(dim(columns)) ||
+        !length(columns) ||
+        anyDuplicated(columns) ||
+        !all(columns %in% allowed))
+  ) {
+    stop(
+      "columns must contain distinct keys from: ",
+      paste(allowed, collapse = ", "),
+      call. = FALSE
+    )
+  }
 }

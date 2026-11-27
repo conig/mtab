@@ -55,8 +55,13 @@ model headings, comparisons, or numeric results. Use
 \code{unique(s$terms$term)} on a model_sequence object to see available names.}
 
 \item{layout}{Either \code{"stacked"} (the default), or \code{"wide"} for one column
-per model. Wide tables align original coefficient names in first-appearance
-order and show estimates with CIs, followed by N, ordinary R-squared for
+per model. Rows retain first-appearance order. Verified factor main
+effects align by factor, level and reference, not coefficient spelling.
+Other factor contrasts and interactions with the same coefficient name
+align only when their stored coding agrees. Unknown coding is kept
+model-specific; intercepts and ordinary numeric terms align by name.
+Use original coefficient names for labels and omission. Wide tables
+show estimates with CIs, followed by N, ordinary R-squared for
 lm fits and any requested comparisons. A dash denotes an absent term or
 inapplicable statistic; unavailable estimates or intervals are identified.
 Models must share an effect scale and have distinct column headings.}

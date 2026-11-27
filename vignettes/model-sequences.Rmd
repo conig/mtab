@@ -50,6 +50,25 @@ sample size in each column, and each comparison is against the previous fit.
 Use separate wide tables for effects measured on different scales (e.g. ORs
 and IRRs).
 
+Coefficient names alone can be misleading. If you refit the class model
+using second class rather than first class as the reference, R still calls
+the third-class coefficient `Class3rd`. But “3rd vs 1st” and “3rd vs 2nd”
+are different odds ratios. The wide table puts them on separate rows:
+
+```{r}
+second_ref <- transform(passengers, Class = relevel(Class, ref = "2nd"))
+ticket2 <- update(ticket, data = second_ref)
+by_reference <- h_tab(First = ticket, Second = ticket2, compare = FALSE,
+                      layout = "wide", omit = c("(Intercept)", "SexFemale"),
+                      model_stats = character())
+knitr::kable(as.data.frame(by_reference))
+```
+
+Matching treatment comparisons still share a row, even if the two contrast
+matrices name their columns differently. Labels affect only the display.
+This check concerns factor coding, not whether the models use the same
+outcome, covariate adjustments or observations.
+
 The OR and its interval are exponentiated. The adjacent coefficient and SE
 remain on the log-odds scale. For calculations use `s$terms`, not the rounded
 strings in the display. The APA method uses the same table and indents without
