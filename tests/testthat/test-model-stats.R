@@ -1,0 +1,68 @@
+test_that("selectable statistics agree with native values and inline formatting", {
+  a <- lm(mpg ~ wt, mtcars)
+  b <- update(a, . ~ . + hp)
+  s <- model_sequence(a, Power = b)
+  stats <- c("bic", "nobs", "adj_r2", "aic", "r2", "comparison")
+  reference <- c(BIC(b), nobs(b), summary(b)$adj.r.squared, AIC(b),
+                 summary(b)$r.squared, summary(b)$r.squared - summary(a)$r.squared)
+  actual <- vapply(stats, function(k) model_value(s, k, b), numeric(1))
+  expect_equal(unname(actual), reference)
+  expect_equal(model_value(b, "bic"), BIC(b))
+  expected <- vapply(stats[-6], function(k) inline_model(s, k, Power), character(1))
+  w <- h_tab(s, layout = "wide", omit = unique(s$terms$term), model_stats = stats)
+  expect_identical(w$Term, c("BIC","Observations","Adjusted R\u00b2","AIC","R\u00b2","\u0394R\u00b2"))
+  expect_identical(w$Power[1:5], unname(expected))
+  expect_identical(w$Power[6], sprintf("%.2f%%", reference[6] * 100))
+  stacked <- h_tab(s, columns = "p", model_stats = stats)
+  expect_identical(names(stacked), c("Term","p",w$Term))
+  for (j in seq_along(stats)) {
+    expect_identical(stacked[[j+2]][stacked$Term == "Power"], w$Power[j])
+  }
+  expect_identical(inline_model(s, "comparison", Power, from = a), inline_change(s, b, a))
+  expect_error(model_value(s, "comparison", b, from = b), "predecessor")
+  expect_error(model_value(s, "comparison", a), "No stored comparison")
+  expect_error(model_value(b, "comparison"), "sequence")
+  expect_error(model_value(a, "groups"), "No fitted")
+  expect_identical(names(h_tab(s, columns="p", model_stats=character())), c("Term","p"))
+  expect_identical(nrow(h_tab(s, layout="wide", omit=unique(s$terms$term), model_stats=character())), 0L)
+  expect_error(h_tab(s, model_stats=c("aic","aic")), "distinct")
+  expect_error(h_tab(s, model_stats="invalid"), "model_stats")
+})
+
+test_that("group counts and observations come from each fitted sample", {
+  skip_if_not_installed("lme4")
+  d <- lme4::sleepstudy
+  # Lose an entire participant to missing predictor values only in fit b.
+  d$x <- d$Days
+  d$x[d$Subject == levels(d$Subject)[1]] <- NA_real_
+  a <- lme4::lmer(Reaction ~ 1 + (1|Subject), d, REML = FALSE)
+  b <- update(a, . ~ . + x)
+  s <- model_sequence(a, WithDays = b)
+  opts <- c("nobs","groups","aic","comparison")
+  w <- h_tab(s, layout="wide", model_stats=opts, group_labels=c(Subject="Participants"))
+  footer <- tail(w, 4)
+  expect_identical(footer$Term, c("Observations","Participants","AIC","Likelihood ratio test"))
+  expect_equal(footer[[2]][1:2], c("180","18"))
+  expect_equal(footer[[3]][1:2], c("170","17"))
+  expect_match(footer[[3]][4], "Not compared: different observations")
+  expect_error(inline_model(s,"comparison", b,from=a), "Not compared")
+  expect_equal(model_value(b,"groups", group="Subject"), 17L)
+  expect_identical(inline_model(s,"groups", WithDays), "17")
+  expect_equal(model_value(s,"nobs", 2), 170)
+  expect_error(h_tab(s, model_stats=opts, group_labels=c(typo="Participants")), "group_labels")
+  expect_error(h_tab(s, model_stats=opts, group_labels=c(Subject="Observations")), "unique")
+  expect_error(h_tab(s, model_stats=opts, group_labels=c(Subject="Term")), "coefficient")
+  expect_error(model_value(s, "groups", b, group="Participants"), "original name")
+  expect_error(model_value(s,"r2",a), "unavailable")
+})
+
+test_that("crossed glmmTMB groups are separate counts, not participant records", {
+  skip_if_not_installed("glmmTMB")
+  m <- glmmTMB::glmmTMB(count ~ mined + (1|site) + (1|spp), glmmTMB::Salamanders, family=poisson)
+  s <- model_sequence(m)
+  expect_equal(model_value(s, "groups", group="spp"), 7L)
+  expect_equal(model_value(s, "groups", group="site"), 23L)
+  expect_error(model_value(s, "groups"), "Specify group")
+  w <- h_tab(s, layout="wide", model_stats="groups", group_labels=c(spp="Species"))
+  expect_identical(w[[2]][match(c("Groups: site","Species"),w$Term)], c("23","7"))
+})

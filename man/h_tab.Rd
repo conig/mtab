@@ -17,7 +17,9 @@ h_tab(
   omit = NULL,
   layout = c("stacked", "wide"),
   columns = NULL,
-  factor_rows = FALSE
+  factor_rows = FALSE,
+  model_stats = NULL,
+  group_labels = NULL
 )
 }
 \arguments{
@@ -70,6 +72,15 @@ zero-coded reference. Otherwise retain contrast coefficient names and
 do not invent a reference. If no reliable design or assignment is
 available, leave the rows ungrouped. Interactions stay as individual
 coefficients. Applies to tab() and stacked h_tab(), not wide tables.}
+
+\item{model_stats}{Ordered model statistics for headings (stacked) or footer
+rows (wide): \code{nobs}, \code{groups}, \code{r2}, \code{adj_r2}, \code{aic}, \code{bic}, \code{comparison}.
+NULL preserves the layout's defaults; character(0) hides all summaries.
+Groups expand to one count per conditional random-effects grouping
+factor. Comparisons use only stored pairs, including any refusal reason.}
+
+\item{group_labels}{Named character vector relabeling grouping factors,
+e.g. \code{c(Subject = "Participants")} when selecting \code{groups}.}
 }
 \value{
 An h_tab data.table with model headings followed by coefficients,

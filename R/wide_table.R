@@ -1,7 +1,6 @@
-wide_table <- function(x, headings, labels, omit, transf, transf_name) {
+wide_table <- function(x, headings, labels, omit, transf, transf_name, cells) {
   m <- x$models
   t <- x$terms
-  pairs <- x$comparisons
   if (anyDuplicated(c("Term", headings)))
     stop("Wide tables need unique model headings distinct from 'Term'.", call. = FALSE)
   if (length(unique(m$effect)) != 1L)
@@ -17,38 +16,18 @@ wide_table <- function(x, headings, labels, omit, transf, transf_name) {
   stub <- display_labels(keys, labels)
   # Only append the effect/CI label to coefficients, not to fit statistics.
   if (length(keys)) stub <- sprintf("%s, %s [%s%% CI]", stub, cell$label, cell$level)
-  comparison_labels <- c(delta_r2 = "\u0394R\u00b2", LRT = "Likelihood ratio test")
-  methods <- intersect(names(comparison_labels), pairs$method)
-  linear <- any(m$kind == "lm")
   dash <- "\u2014"
-  out <- data.table::data.table(Term = c(stub, "N", if (linear) "R\u00b2",
-    unname(comparison_labels[methods])))
+  out <- data.table::data.table(Term = c(stub, names(cells)))
   for (i in seq_len(nrow(m))) {
     rows <- which(t$model_id == m$model_id[i])
     pos <- rows[match(keys, t$term[rows])]
     values <- cell$text[pos]
     values[is.na(pos)] <- dash
-    values <- c(values, as.character(m$n[i]))
-    if (linear) {
-      r2 <- if (m$kind[i] != "lm") dash else if (is.na(m$r_squared[i])) "Unavailable" else
-        paste0(number(100 * m$r_squared[i]), "%")
-      values <- c(values, r2)
-    }
-    cmp <- pairs[pairs$to == m$model_id[i], , drop = FALSE]
-    for (method in methods) {
-      values <- c(values, if (nrow(cmp) && cmp$method == method) wide_change(cmp) else dash)
-    }
-    out[[headings[i]]] <- values
+    footer <- vapply(cells, `[[`, character(1), i, USE.NAMES = FALSE)
+    out[[headings[i]]] <- c(values, footer)
   }
   attr(out, "indent") <- list(rep(FALSE, nrow(out)))
   attr(out, "convergence") <- m$converged
   class(out) <- c("h_tab", class(out))
   out
-}
-
-wide_change <- function(cmp) {
-  if (!is.na(cmp$reason)) return(paste("Not compared:", cmp$reason))
-  if (is.na(cmp$statistic)) return("Unavailable")
-  if (cmp$method == "delta_r2") return(paste0(number(100 * cmp$statistic), "%"))
-  format_lrt(cmp)
 }

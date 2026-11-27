@@ -1,5 +1,9 @@
 # mtab 0.1.0
 
+* Select and order model-level summaries with `h_tab(model_stats = ...)`,
+  including per-fit observation and grouping-factor counts. Use `model_value()`
+  for unrounded numbers and `inline_model()` for manuscript-ready values.
+
 * `columns` selects and orders coefficient statistics in `tab()` and stacked
   `h_tab()`. Set `factor_rows = TRUE` to group factor main effects and show
   verified reference levels. Both options leave the default tables unchanged.

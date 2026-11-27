@@ -69,13 +69,22 @@ term_value <- function(x, term, model = NULL, stat = "estimate",
 inline_change <- function(x, model = NULL, from = NULL) {
   if (!inherits(x, "model_sequence")) stop("Supply a model_sequence() for comparisons.")
   id <- resolve_model(x, substitute(model), parent.frame())
+  cmp <- stored_comparison(x, id, substitute(from), parent.frame())
+  format_change(cmp)
+}
+
+stored_comparison <- function(x, id, from, env) {
   cmp <- x$comparisons[x$comparisons$to == id, , drop = FALSE]
   if (!nrow(cmp)) stop("No stored comparison for ", x$models$label[id], ".", call. = FALSE)
-  if (!missing(from) && resolve_model(x, substitute(from), parent.frame()) != cmp$from)
+  if (!is.null(from) && resolve_model(x, from, env) != cmp$from)
     stop("Stored predecessor is ", x$models$label[cmp$from], ", not the requested model.",
          call. = FALSE)
   if (!is.na(cmp$reason)) stop("Not compared: ", cmp$reason, call. = FALSE)
   if (is.na(cmp$statistic)) stop("Comparison statistic unavailable.", call. = FALSE)
+  cmp
+}
+
+format_change <- function(cmp) {
   if (cmp$method == "delta_r2")
     return(sprintf("$\\Delta R^2$ = %s%%", number(100 * cmp$statistic)))
   format_lrt(cmp)

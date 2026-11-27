@@ -93,6 +93,34 @@ gives the t or z statistic. With sum or Helmert contrasts, mtab retains the
 contrast coefficients and does not mark any level as the baseline. Interactions
 are not folded into the main-effect block.
 
+### Choose the model statistics
+
+```{r}
+fit_table <- h_tab(s, layout = "wide", model_stats = c("nobs", "aic", "comparison"))
+inline_model(s, "aic", model = ticket)
+model_value(s, "aic", model = ticket)
+```
+
+`inline_model()` returns formatted text; `model_value()` returns an unrounded
+number. Here, `nobs` counts fitted rows, not individual passengers: each row
+of the Titanic data contains grouped binomial counts.
+
+For mixed models, `groups` counts observed levels of each conditional
+random-effects grouping factor in **each fit**. For example, with a grouping
+factor named `Subject`:
+
+```r
+h_tab(mixed_sequence, layout = "wide",
+      model_stats = c("nobs", "groups", "aic", "comparison"),
+      group_labels = c(Subject = "Participants"))
+model_value(mixed_sequence, "groups", model = 2, group = "Subject")
+```
+
+Use the original group name for lookups, not its display label. Dropping the
+`layout` argument puts the same statistics on the stacked model-heading rows.
+Selecting AIC or BIC reports the values of the individual fits; it does not
+establish that those fits are comparable.
+
 ### Use the same results inline
 
 For the effect of second class in the second fit,

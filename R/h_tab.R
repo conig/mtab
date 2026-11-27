@@ -15,6 +15,13 @@
 #'   labels its heading or omits the whole main-effect block. Neither option changes the fits,
 #'   model headings, comparisons, or numeric results. Use
 #'   `unique(s$terms$term)` on a model_sequence object to see available names.
+#' @param model_stats Ordered model statistics for headings (stacked) or footer
+#'   rows (wide): `nobs`, `groups`, `r2`, `adj_r2`, `aic`, `bic`, `comparison`.
+#'   NULL preserves the layout's defaults; character(0) hides all summaries.
+#'   Groups expand to one count per conditional random-effects grouping
+#'   factor. Comparisons use only stored pairs, including any refusal reason.
+#' @param group_labels Named character vector relabeling grouping factors,
+#'   e.g. `c(Subject = "Participants")` when selecting `groups`.
 #' @param layout Either `"stacked"` (the default), or `"wide"` for one column
 #'   per model. Wide tables align original coefficient names in first-appearance
 #'   order and show estimates with CIs, followed by N, ordinary R-squared for
@@ -32,7 +39,8 @@
 h_tab <- function(..., ci_method = NULL, transf = NULL, transf_name = NULL,
                   conv_fail_label = "(DNC)", ci_level = 0.95, compare = TRUE,
                   convergence_label = conv_fail_label, labels = NULL, omit = NULL,
-                  layout = c("stacked", "wide"), columns = NULL, factor_rows = FALSE) {
+                  layout = c("stacked", "wide"), columns = NULL, factor_rows = FALSE,
+                  model_stats = NULL, group_labels = NULL) {
   layout <- match.arg(layout)
   validate_display(labels, omit, factor_rows, columns)
   if (layout == "wide" && (!is.null(columns) || factor_rows))
@@ -49,8 +57,14 @@ h_tab <- function(..., ci_method = NULL, transf = NULL, transf_name = NULL,
   failed <- which(!x$models$converged)
   if (length(failed) && !is.null(convergence_label))
     headings[failed] <- paste0(headings[failed], convergence_label)
+  custom_stats <- !is.null(model_stats)
+  if (layout == "wide" && !custom_stats)
+    model_stats <- c("nobs", if (any(x$models$kind == "lm")) "r2", "comparison")
+  if (is.null(model_stats) && !is.null(group_labels))
+    stop("Select 'groups' in model_stats to use group_labels.", call. = FALSE)
+  cells <- if (!is.null(model_stats)) stat_cells(x, model_stats, group_labels, !custom_stats)
   if (layout == "wide")
-    return(wide_table(x, headings, labels, omit, transf, transf_name))
+    return(wide_table(x, headings, labels, omit, transf, transf_name, cells))
 
   blocks <- lapply(seq_len(nrow(x$models)), function(i) {
     m <- x$models[i, ]
@@ -60,23 +74,29 @@ h_tab <- function(..., ci_method = NULL, transf = NULL, transf_name = NULL,
     for (col in names(header)) header[[col]] <- ""
     header$Term <- headings[i]
 
-    cmp <- x$comparisons[x$comparisons$to == i, , drop = FALSE]
-    comparison <- " "
-    if (nrow(cmp)) {
-      comparison <- if (!is.na(cmp$reason)) {
-        paste("Not compared:", cmp$reason)
-      } else if (cmp$method == "delta_r2") {
-        paste0(number(100 * cmp$statistic), "%")
-      } else {
-        sprintf("$\\chi^2$(%s) = %s, $p$ = %s", cmp$df,
-                number(cmp$statistic), format_p(cmp$p_value))
-      }
-    }
-    if (m$kind == "lm") {
-      header$R2 <- paste0(number(100 * m$r_squared), "%")
-      header[["$\\triangle R^2$"]] <- comparison
+    if (custom_stats) {
+      if (any(names(cells) %in% names(header)))
+        stop("Model statistic labels must differ from coefficient columns.", call. = FALSE)
+      for (title in names(cells)) header[[title]] <- cells[[title]][i]
     } else {
-      header[["Likelihood Ratio Test"]] <- comparison
+      cmp <- x$comparisons[x$comparisons$to == i, , drop = FALSE]
+      comparison <- " "
+      if (nrow(cmp)) {
+        comparison <- if (!is.na(cmp$reason)) {
+          paste("Not compared:", cmp$reason)
+        } else if (cmp$method == "delta_r2") {
+          paste0(number(100 * cmp$statistic), "%")
+        } else {
+          sprintf("$\\chi^2$(%s) = %s, $p$ = %s", cmp$df,
+                  number(cmp$statistic), format_p(cmp$p_value))
+        }
+      }
+      if (m$kind == "lm") {
+        header$R2 <- paste0(number(100 * m$r_squared), "%")
+        header[["$\\triangle R^2$"]] <- comparison
+      } else {
+        header[["Likelihood Ratio Test"]] <- comparison
+      }
     }
     display <- present_terms(block, terms, labels, omit, factor_rows)
     list(table = data.table::rbindlist(list(header, display$table), use.names = TRUE, fill = TRUE),
@@ -91,6 +111,8 @@ h_tab <- function(..., ci_method = NULL, transf = NULL, transf_name = NULL,
     })
     data.table::setcolorder(out, c("Term", unlist(selected, use.names = FALSE)))
   }
+  if (custom_stats && length(cells))
+    data.table::setcolorder(out, c(setdiff(names(out), names(cells)), names(cells)))
   out[is.na(out)] <- " "
   attr(out, "indent") <- indent_masks(unlist(lapply(blocks, `[[`, "depth")))
   conv <- x$models$converged

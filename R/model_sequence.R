@@ -14,7 +14,8 @@
 #' @return A model_sequence list of three data frames: terms (estimates, SEs
 #'   and intervals on the linear predictor scale, plus factor grouping metadata
 #'   when identifiable from the fitted design), models (labels, family,
-#'   link, sample size, ordinary and adjusted R-squared for lm, and logical
+#'   link, sample size, named counts of observed conditional grouping levels,
+#'   AIC, BIC, ordinary and adjusted R-squared for lm, and logical
 #'   convergence; NA means unknown), and comparisons (model IDs, method,
 #'   change statistic, degrees of freedom, p-value and omission reason).
 #'   Delta R-squared is a proportion. No fitted models are retained.
@@ -39,19 +40,7 @@ model_sequence <- function(..., ci_method = NULL, ci_level = 0.95, compare = TRU
   stopifnot(is.numeric(ci_level), length(ci_level) == 1L, ci_level > 0, ci_level < 1,
             is.logical(compare), length(compare) == 1L, !is.na(compare))
   models <- lapply(seq_along(fits), function(i) {
-    m <- fits[[i]]
-    kind <- model_kind(m)
-    engine <- switch(kind, glmmTMB = "glmmTMB", glmerMod = "lme4", lmerMod = "lme4")
-    if (!is.null(engine) && !requireNamespace(engine, quietly = TRUE))
-      stop("Install ", engine, " to extract this fit.")
-    fam <- stats::family(m)
-    sm <- if (kind == "lm") summary(m)
-    data.frame(model_id = i, label = names(fits)[i], source_name = source_names[i], kind = kind,
-               family = fam$family, link = fam$link,
-               effect = effect_label(fam$family, fam$link), n = stats::nobs(m),
-               r_squared = if (is.null(sm)) NA_real_ else sm$r.squared,
-               adj_r_squared = if (is.null(sm)) NA_real_ else sm$adj.r.squared,
-               converged = convergence(m, kind))
+    model_info(fits[[i]], i, names(fits)[i], source_names[i])
   })
   models <- do.call(rbind, models)
   terms <- lapply(seq_along(fits), function(i) {
