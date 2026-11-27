@@ -74,6 +74,25 @@ The sex-only model still has a heading even though both its coefficient rows
 are hidden. The tests still compare the full models. Mention omitted covariates
 in the table note; readers cannot infer them from the displayed rows.
 
+### A compact table with a reference level
+
+To show only odds ratios with intervals and coefficient p-values, select
+`effect_ci` and `p`. Turn on factor rows to show what the odds ratios compare
+against. Here, the Passenger class block starts with **1st (reference)**;
+that row has no estimate or test.
+
+```{r}
+compact <- tab(ticket, columns = c("effect_ci", "p"), factor_rows = TRUE,
+               labels = c(Class = "Passenger class"), omit = c("(Intercept)", "Sex"))
+knitr::kable(as.data.frame(compact))
+```
+
+Use the same options in `h_tab(s, ...)` to keep the model headings and tests.
+`estimate` and `se` give the untransformed coefficient and its SE; `statistic`
+gives the t or z statistic. With sum or Helmert contrasts, mtab retains the
+contrast coefficients and does not mark any level as the baseline. Interactions
+are not folded into the main-effect block.
+
 ### Use the same results inline
 
 For the effect of second class in the second fit,

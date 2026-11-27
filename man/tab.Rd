@@ -10,7 +10,11 @@ tab(
   transf = NULL,
   transf_name = NULL,
   replace = NULL,
-  ci_level = 0.95
+  ci_level = 0.95,
+  columns = NULL,
+  factor_rows = FALSE,
+  labels = NULL,
+  omit = NULL
 )
 }
 \arguments{
@@ -28,6 +32,23 @@ ORs and IRRs and identity otherwise.}
 displayed term labels.}
 
 \item{ci_level}{Confidence level, between zero and one.}
+
+\item{columns}{Optional character vector of coefficient columns, in display
+order: \code{effect_ci} (display-scale estimate and CI), \code{estimate} (untransformed
+coefficient), \code{se} (untransformed SE), \code{statistic} (t or z), and \code{p}.
+NULL keeps the original columns. Term and model summaries are not selected.}
+
+\item{factor_rows}{Group factor main effects under their variable names?
+For verified indicator coding, show level names and, if present, the
+zero-coded reference. Otherwise retain contrast coefficient names and
+do not invent a reference. If no reliable design or assignment is
+available, leave the rows ungrouped. Interactions stay as individual
+coefficients. Applies to tab() and stacked h_tab(), not wide tables.}
+
+\item{labels}{Named display labels for original coefficients or factor headings.}
+
+\item{omit}{Original coefficients to hide; with factor_rows enabled, a
+factor name hides its main-effect block, not its interactions.}
 }
 \value{
 A data.table of formatted coefficients. Use model_sequence() for

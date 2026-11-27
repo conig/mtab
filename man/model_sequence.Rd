@@ -24,7 +24,8 @@ unverifiable comparisons retain both models and record a reason.}
 }
 \value{
 A model_sequence list of three data frames: terms (estimates, SEs
-and intervals on the linear predictor scale), models (labels, family,
+and intervals on the linear predictor scale, plus factor grouping metadata
+when identifiable from the fitted design), models (labels, family,
 link, sample size, ordinary and adjusted R-squared for lm, and logical
 convergence; NA means unknown), and comparisons (model IDs, method,
 change statistic, degrees of freedom, p-value and omission reason).

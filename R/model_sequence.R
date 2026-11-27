@@ -12,7 +12,8 @@
 #' @param compare Compare each model with its predecessor? Unsupported or
 #'   unverifiable comparisons retain both models and record a reason.
 #' @return A model_sequence list of three data frames: terms (estimates, SEs
-#'   and intervals on the linear predictor scale), models (labels, family,
+#'   and intervals on the linear predictor scale, plus factor grouping metadata
+#'   when identifiable from the fitted design), models (labels, family,
 #'   link, sample size, ordinary and adjusted R-squared for lm, and logical
 #'   convergence; NA means unknown), and comparisons (model IDs, method,
 #'   change statistic, degrees of freedom, p-value and omission reason).
@@ -73,6 +74,7 @@ model_sequence <- function(..., ci_method = NULL, ci_level = 0.95, compare = TRU
       p$Parameter[is.na(p$Parameter)] <- dropped
     }
     data.frame(model_id = i, component = "conditional", term = p$Parameter,
+               factor_metadata(fits[[i]], p$Parameter),
                reported = seq_len(nrow(p)) %in% reported,
                scale = "link", estimate = p$Coefficient, std_error = p$SE,
                conf_low = p$CI_low, conf_high = p$CI_high, ci_level = ci_level,

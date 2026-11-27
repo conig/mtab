@@ -11,7 +11,8 @@
 #'   name for factor levels and interactions (e.g. `c("wt:hp" = "Weight by power")`).
 #' @param omit Character vector of original coefficient names to hide before
 #'   labeling. Hiding a main effect does not hide its interactions. Names absent
-#'   from a fit are ignored for both options. Neither option changes the fits,
+#'   from a fit are ignored for both options. With factor_rows, a factor name
+#'   labels its heading or omits the whole main-effect block. Neither option changes the fits,
 #'   model headings, comparisons, or numeric results. Use
 #'   `unique(s$terms$term)` on a model_sequence object to see available names.
 #' @param layout Either `"stacked"` (the default), or `"wide"` for one column
@@ -31,18 +32,11 @@
 h_tab <- function(..., ci_method = NULL, transf = NULL, transf_name = NULL,
                   conv_fail_label = "(DNC)", ci_level = 0.95, compare = TRUE,
                   convergence_label = conv_fail_label, labels = NULL, omit = NULL,
-                  layout = c("stacked", "wide")) {
+                  layout = c("stacked", "wide"), columns = NULL, factor_rows = FALSE) {
   layout <- match.arg(layout)
-  if (!is.null(labels) &&
-      (!is.character(labels) || !is.null(dim(labels)) || anyNA(labels) ||
-       (length(labels) && is.null(names(labels))) || anyNA(names(labels)) ||
-       any(!nzchar(names(labels))) || anyDuplicated(names(labels)))) {
-    stop("labels must be a character vector with unique, non-empty coefficient names and no NAs.")
-  }
-  if (!is.null(omit) &&
-      (!is.character(omit) || !is.null(dim(omit)) || anyNA(omit) || any(!nzchar(omit)))) {
-    stop("omit must be a character vector of non-empty coefficient names.")
-  }
+  validate_display(labels, omit, factor_rows, columns)
+  if (layout == "wide" && (!is.null(columns) || factor_rows))
+    stop("columns and factor_rows apply to stacked tables, not wide layout.", call. = FALSE)
   dots <- list(...)
   if (length(dots) == 1L && inherits(dots[[1]], "model_sequence")) {
     if (!missing(ci_method) || !missing(ci_level) || !missing(compare))
@@ -61,7 +55,7 @@ h_tab <- function(..., ci_method = NULL, transf = NULL, transf_name = NULL,
   blocks <- lapply(seq_len(nrow(x$models)), function(i) {
     m <- x$models[i, ]
     terms <- x$terms[x$terms$model_id == i, , drop = FALSE]
-    block <- format_terms(terms, m$effect, transf, transf_name)
+    block <- format_terms(terms, m$effect, transf, transf_name, columns)
     header <- block[1L, ]
     for (col in names(header)) header[[col]] <- ""
     header$Term <- headings[i]
@@ -84,13 +78,21 @@ h_tab <- function(..., ci_method = NULL, transf = NULL, transf_name = NULL,
     } else {
       header[["Likelihood Ratio Test"]] <- comparison
     }
-    if (length(omit)) block <- block[!block$Term %in% omit, ]
-    block$Term <- display_labels(block$Term, labels)
-    data.table::rbindlist(list(header, block), use.names = TRUE, fill = TRUE)
+    display <- present_terms(block, terms, labels, omit, factor_rows)
+    list(table = data.table::rbindlist(list(header, display$table), use.names = TRUE, fill = TRUE),
+         depth = c(0L, display$depth + 1L))
   })
-  out <- data.table::rbindlist(blocks, use.names = TRUE, fill = TRUE)
+  out <- data.table::rbindlist(lapply(blocks, `[[`, "table"), use.names = TRUE, fill = TRUE)
+  if (!is.null(columns)) {
+    # A semantic key can have several printed headings (e.g. t and z).
+    # Keep those together, ahead of model statistics, even for mixed fits.
+    selected <- lapply(seq_along(columns), function(j) {
+      unique(vapply(blocks, function(b) names(b$table)[j + 1L], character(1)))
+    })
+    data.table::setcolorder(out, c("Term", unlist(selected, use.names = FALSE)))
+  }
   out[is.na(out)] <- " "
-  attr(out, "indent") <- list(unlist(lapply(blocks, function(b) seq_len(nrow(b)) != 1L)))
+  attr(out, "indent") <- indent_masks(unlist(lapply(blocks, `[[`, "depth")))
   conv <- x$models$converged
   attr(out, "convergence") <- conv
   class(out) <- c("h_tab", class(out))
@@ -102,4 +104,23 @@ display_labels <- function(terms, labels) {
   hits <- !is.na(idx)
   if (any(hits)) terms[hits] <- unname(labels[idx[hits]])
   terms
+}
+
+validate_display <- function(labels, omit, factor_rows, columns) {
+  if (!is.null(labels) &&
+      (!is.character(labels) || !is.null(dim(labels)) || anyNA(labels) ||
+       (length(labels) && is.null(names(labels))) || anyNA(names(labels)) ||
+       any(!nzchar(names(labels))) || anyDuplicated(names(labels)))) {
+    stop("labels must be a character vector with unique, non-empty coefficient names and no NAs.")
+  }
+  if (!is.null(omit) &&
+      (!is.character(omit) || !is.null(dim(omit)) || anyNA(omit) || any(!nzchar(omit)))) {
+    stop("omit must be a character vector of non-empty coefficient names.")
+  }
+  if (!is.logical(factor_rows) || length(factor_rows) != 1L || is.na(factor_rows))
+    stop("factor_rows must be TRUE or FALSE.", call. = FALSE)
+  allowed <- c("effect_ci", "estimate", "se", "statistic", "p")
+  if (!is.null(columns) && (!is.character(columns) || !is.null(dim(columns)) || !length(columns) ||
+      anyDuplicated(columns) || !all(columns %in% allowed)))
+    stop("columns must contain distinct keys from: ", paste(allowed, collapse = ", "), call. = FALSE)
 }

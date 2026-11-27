@@ -8,14 +8,35 @@
 #' @param transf_name Display label for the transformed estimate.
 #' @param replace Optional named vector of regular-expression replacements for
 #'   displayed term labels.
+#' @param columns Optional character vector of coefficient columns, in display
+#'   order: `effect_ci` (display-scale estimate and CI), `estimate` (untransformed
+#'   coefficient), `se` (untransformed SE), `statistic` (t or z), and `p`.
+#'   NULL keeps the original columns. Term and model summaries are not selected.
+#' @param factor_rows Group factor main effects under their variable names?
+#'   For verified indicator coding, show level names and, if present, the
+#'   zero-coded reference. Otherwise retain contrast coefficient names and
+#'   do not invent a reference. If no reliable design or assignment is
+#'   available, leave the rows ungrouped. Interactions stay as individual
+#'   coefficients. Applies to tab() and stacked h_tab(), not wide tables.
+#' @param labels Named display labels for original coefficients or factor headings.
+#' @param omit Original coefficients to hide; with factor_rows enabled, a
+#'   factor name hides its main-effect block, not its interactions.
 #' @return A data.table of formatted coefficients. Use model_sequence() for
 #'   unrounded numeric values.
 #' @export
 tab <- function(model, ci_method = NULL, transf = NULL, transf_name = NULL,
-                replace = NULL, ci_level = 0.95) {
+                replace = NULL, ci_level = 0.95, columns = NULL, factor_rows = FALSE,
+                labels = NULL, omit = NULL) {
+  validate_display(labels, omit, factor_rows, columns)
   x <- model_sequence(model, ci_method = ci_method, ci_level = ci_level)
   if (nrow(x$models) != 1L) stop("tab() takes one model; use h_tab() for several.")
-  out <- format_terms(x$terms, x$models$effect, transf, transf_name)
+  out <- format_terms(x$terms, x$models$effect, transf, transf_name, columns)
+  display <- present_terms(out, x$terms, labels, omit, factor_rows)
+  out <- display$table
+  if (factor_rows) {
+    attr(out, "indent") <- indent_masks(display$depth)
+    class(out) <- c("h_tab", class(out))
+  }
   if (length(replace) && !identical(replace, FALSE)) {
     if (is.null(names(replace)) || any(!nzchar(names(replace))))
       stop("Supply named term replacements.")
@@ -25,18 +46,29 @@ tab <- function(model, ci_method = NULL, transf = NULL, transf_name = NULL,
   out
 }
 
-format_terms <- function(terms, effect, transf, transf_name) {
+format_terms <- function(terms, effect, transf, transf_name, columns) {
   if (!is.null(terms$reported)) terms <- terms[terms$reported, , drop = FALSE]
-  custom <- !is.null(transf)
-  cell <- estimate_ci(terms, effect, transf, transf_name)
-  out <- data.table::data.table(Term = terms$term)
-  out[[sprintf("%s [%s\\%% CI]", cell$label, cell$level)]] <- cell$text
-  if (effect != "b" || custom)
-    out[[if (effect == "b") "b" else paste0("ln", effect)]] <- number(terms$estimate)
-  out$SE <- number(terms$std_error)
   stat <- terms$statistic_type[1]
-  if (!is.na(stat)) out[[stat]] <- number(terms$statistic)
-  out$p <- format_p(terms$p_value)
+  if (is.null(columns)) {
+    columns <- c("effect_ci", if (effect != "b" || !is.null(transf)) "estimate",
+                 "se", if (!is.na(stat)) "statistic", "p")
+  }
+  out <- data.table::data.table(Term = terms$term)
+  for (key in columns) {
+    switch(key,
+      effect_ci = {
+        cell <- estimate_ci(terms, effect, transf, transf_name)
+        out[[sprintf("%s [%s\\%% CI]", cell$label, cell$level)]] <- cell$text
+      },
+      estimate = { out[[if (effect == "b") "b" else paste0("ln", effect)]] <- number(terms$estimate) },
+      se = { out$SE <- number(terms$std_error) },
+      statistic = {
+        if (is.na(stat)) stop("No t or z statistic is available.", call. = FALSE)
+        out[[stat]] <- number(terms$statistic)
+      },
+      p = { out$p <- format_p(terms$p_value) }
+    )
+  }
   out
 }
 

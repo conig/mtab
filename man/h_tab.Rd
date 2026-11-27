@@ -15,7 +15,9 @@ h_tab(
   convergence_label = conv_fail_label,
   labels = NULL,
   omit = NULL,
-  layout = c("stacked", "wide")
+  layout = c("stacked", "wide"),
+  columns = NULL,
+  factor_rows = FALSE
 )
 }
 \arguments{
@@ -45,7 +47,8 @@ name for factor levels and interactions (e.g. \code{c("wt:hp" = "Weight by power
 
 \item{omit}{Character vector of original coefficient names to hide before
 labeling. Hiding a main effect does not hide its interactions. Names absent
-from a fit are ignored for both options. Neither option changes the fits,
+from a fit are ignored for both options. With factor_rows, a factor name
+labels its heading or omits the whole main-effect block. Neither option changes the fits,
 model headings, comparisons, or numeric results. Use
 \code{unique(s$terms$term)} on a model_sequence object to see available names.}
 
@@ -55,6 +58,18 @@ order and show estimates with CIs, followed by N, ordinary R-squared for
 lm fits and any requested comparisons. A dash denotes an absent term or
 inapplicable statistic; unavailable estimates or intervals are identified.
 Models must share an effect scale and have distinct column headings.}
+
+\item{columns}{Optional character vector of coefficient columns, in display
+order: \code{effect_ci} (display-scale estimate and CI), \code{estimate} (untransformed
+coefficient), \code{se} (untransformed SE), \code{statistic} (t or z), and \code{p}.
+NULL keeps the original columns. Term and model summaries are not selected.}
+
+\item{factor_rows}{Group factor main effects under their variable names?
+For verified indicator coding, show level names and, if present, the
+zero-coded reference. Otherwise retain contrast coefficient names and
+do not invent a reference. If no reliable design or assignment is
+available, leave the rows ungrouped. Interactions stay as individual
+coefficients. Applies to tab() and stacked h_tab(), not wide tables.}
 }
 \value{
 An h_tab data.table with model headings followed by coefficients,
